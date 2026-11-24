@@ -3,6 +3,7 @@ import TabelDraft from "@/src/components/guru/dashboard/TabelDraft";
 import FastAction from "@/src/components/guru/dashboard/FastAction";
 import StatisticCardGuru from "@/src/components/guru/dashboard/StatisticCardGuru";
 import HeaderGuru from "@/src/components/guru/HeaderGuru";
+import AkunGuruCard from "@/src/components/guru/dashboard/AkunGuruCard";
 import { Calendar, Notebook, User } from "lucide-react";
 import TabelUjian from "@/src/components/guru/dashboard/TabelUjian";
 
@@ -27,9 +28,9 @@ export default function GuruDashboard() {
             <HeaderGuru
                 title="Selamat datang"
                 description="Kelola data ujian dan soal anda"
-                name="Ahmad"
-                prodi="Matematika"
+                showProfile={false}
             />
+            <AkunGuruCard />
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 mt-4 lg:mt-[20px]">
                 <StatisticCardGuru
                     icon={Notebook}
@@ -77,9 +78,12 @@ export default function GuruDashboard() {
                             peserta={exam.peserta}
                         />
                     ))}
-                    <TabelDraft />
+                    <div className="mb-[20px]">
+                        <TabelDraft />
+                    </div>
+
                     <TabelUjian />
-                    
+
                 </div>
                 <div className="w-full lg:w-[400px] shrink-0">
                     <p className="text-black font-semibold text-sm sm:text-base">Aksi cepat</p>

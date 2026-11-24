@@ -4,14 +4,34 @@ import {
     ListOrdered,
     Timer,
     Info,
-    Check
+    Check,
 } from "lucide-react";
-export default function AlertForm() {
+
+type AlertFormProps = {
+    judul: string;
+    mapel: string;
+    jadwal: string;
+    jumlahSoal: number;
+    durasiMenit: number;
+    token: string;
+    onTokenChange: (nilai: string) => void;
+    error: string;
+};
+
+export default function AlertForm({
+    judul,
+    mapel,
+    jadwal,
+    jumlahSoal,
+    durasiMenit,
+    token,
+    onTokenChange,
+    error,
+}: AlertFormProps) {
     return (
         <div className="bg-white p-4 sm:p-6 lg:p-8 rounded-xl mt-4 w-full">
-            <p className="text-blue-700 font-bold text-lg sm:text-[22px]">Ujian Matematika - Aljabar</p>
+            <p className="text-blue-700 font-bold text-lg sm:text-[22px]">{judul}</p>
             <div className="grid grid-cols-1 sm:grid-cols-2 text-black gap-4 sm:gap-6 mt-4">
-
                 <div className="flex flex-row gap-3 sm:gap-5">
                     <div className="rounded-xl h-fit bg-[#EDEDF9] p-2 sm:p-3 flex-shrink-0">
                         <BookOpen
@@ -20,10 +40,13 @@ export default function AlertForm() {
                         />
                     </div>
                     <div>
-                        <p className="text-[11px] sm:text-[12px] text-slate-400 font-semibold">MATA PELAJARAN</p>
-                        <h2 className="font-semibold mt-1 sm:mt-2 text-sm sm:text-base">Matematika</h2>
+                        <p className="text-[11px] sm:text-[12px] text-slate-400 font-semibold">
+                            MATA PELAJARAN
+                        </p>
+                        <h2 className="font-semibold mt-1 sm:mt-2 text-sm sm:text-base">
+                            {mapel}
+                        </h2>
                     </div>
-
                 </div>
 
                 <div className="flex flex-row gap-3 sm:gap-5">
@@ -34,10 +57,13 @@ export default function AlertForm() {
                         />
                     </div>
                     <div className="flex flex-col">
-                        <p className="text-[11px] sm:text-[12px] text-slate-400 font-semibold">JADWAL</p>
-                        <h2 className="font-semibold mt-1 sm:mt-2 text-sm sm:text-base">09:00 WIB</h2>
+                        <p className="text-[11px] sm:text-[12px] text-slate-400 font-semibold">
+                            JADWAL
+                        </p>
+                        <h2 className="font-semibold mt-1 sm:mt-2 text-sm sm:text-base">
+                            {jadwal}
+                        </h2>
                     </div>
-
                 </div>
 
                 <div className="flex flex-row gap-3 sm:gap-5">
@@ -47,11 +73,14 @@ export default function AlertForm() {
                             className="sm:w-[30px] sm:h-[30px] text-blue-700"
                         />
                     </div>
-                    <div className="flex flex-col">
-                        <p className="text-[11px] sm:text-[12px] text-slate-400 font-semibold">JUMLAH SOAL</p>
-                        <h2 className="font-semibold mt-1 sm:mt-2 text-sm sm:text-base">40 Soal</h2>
+                    <div>
+                        <p className="text-[11px] sm:text-[12px] text-slate-400 font-semibold">
+                            JUMLAH SOAL
+                        </p>
+                        <h2 className="font-semibold mt-1 sm:mt-2 text-sm sm:text-base">
+                            {jumlahSoal} Soal
+                        </h2>
                     </div>
-
                 </div>
 
                 <div className="flex flex-row gap-3 sm:gap-5">
@@ -61,19 +90,35 @@ export default function AlertForm() {
                             className="sm:w-[30px] sm:h-[30px] text-blue-700"
                         />
                     </div>
-                    <div className="flex flex-col">
-                        <p className="text-[11px] sm:text-[12px] text-slate-400 font-semibold">DURASI</p>
-                        <h2 className="font-semibold mt-1 sm:mt-2 text-sm sm:text-base">120 Menit</h2>
+                    <div>
+                        <p className="text-[11px] sm:text-[12px] text-slate-400 font-semibold">
+                            DURASI
+                        </p>
+                        <h2 className="font-semibold mt-1 sm:mt-2 text-sm sm:text-base">
+                            {durasiMenit} Menit
+                        </h2>
                     </div>
-
                 </div>
-
             </div>
             <hr className="h-[2px] text-slate-300 mt-4 mb-4" />
-            <div className="text-black flex flex-col sm:flex-row gap-2 sm:gap-3 items-start sm:items-center w-full">
-                <label htmlFor="token" className="text-sm sm:text-[15px] font-semibold sm:w-1/3">Masukan Token</label>
-                <input type="text" name="token" className="w-full sm:w-2/3 border-2 rounded-xl border-slate-300 p-2 text-sm" />
+            <div className="text-black flex flex-col gap-2 sm:gap-3 items-start sm:items-center w-full">
+                <label
+                    htmlFor="token"
+                    className="text-sm sm:text-[15px] font-semibold sm:w-1/3"
+                >
+                    Masukan Token
+                </label>
+                <input
+                    id="token"
+                    name="token"
+                    type="text"
+                    autoComplete="off"
+                    value={token}
+                    onChange={(event) => onTokenChange(event.target.value)}
+                    className="w-full sm:w-2/3 border-2 rounded-xl border-slate-300 p-2 text-sm uppercase"
+                />
             </div>
+            {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
             <div className="mt-5 w-full">
                 <div className="flex items-center gap-2">
                     <Info

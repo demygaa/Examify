@@ -3,7 +3,7 @@ import Link from "next/link";
 import { UserRound, Timer, Calendar } from "lucide-react";
 
 type ExamifyCardProps = {
-    id: number;
+    id: string;
     status: string,
     mapel: string,
     judul: string,

@@ -28,7 +28,10 @@ export async function GET(
       where: { id },
       include: {
         jurusan: true,
-        waliKelas: { include: { karyawan: true } },
+        waliKelas: {
+          where: { tahunAjaran: { isActive: true } },
+          include: { karyawan: true },
+        },
         siswa: {
           where: { tahunAjaran: { isActive: true } },
         },
@@ -42,6 +45,8 @@ export async function GET(
       );
     }
 
+    const waliKelas = kelas.waliKelas[0];
+
     return NextResponse.json({
       id: kelas.id,
       tingkat: kelas.tingkat,
@@ -49,11 +54,11 @@ export async function GET(
       kode_jurusan: kelas.jurusan.kode,
       kode_kelas: kelas.kodeKelas,
       jumlah_siswa: kelas.siswa.length,
-      waliKelasId: kelas.waliKelas?.karyawanId ?? null,
-      wali_kelas: kelas.waliKelas
+      waliKelasId: waliKelas?.karyawanId ?? null,
+      wali_kelas: waliKelas
         ? {
-            nama: kelas.waliKelas.karyawan.nama,
-            nip: kelas.waliKelas.karyawan.nip,
+            nama: waliKelas.karyawan.nama,
+            nip: waliKelas.karyawan.nip,
           }
         : null,
     });
@@ -101,6 +106,17 @@ export async function PATCH(
       );
     }
 
+    const tahunAjaranAktif = await prisma.tahunAjaran.findFirst({
+      where: { isActive: true },
+    });
+
+    if (!tahunAjaranAktif) {
+      return NextResponse.json(
+        { success: false, message: "Belum ada tahun ajaran aktif" },
+        { status: 400 }
+      );
+    }
+
     if (waliKelasId) {
       const guru = await prisma.karyawan.findFirst({
         where: { id: waliKelasId, jenis: "GURU" },
@@ -114,7 +130,12 @@ export async function PATCH(
       }
 
       const sudahMenjadiWali = await prisma.waliKelas.findUnique({
-        where: { karyawanId: waliKelasId },
+        where: {
+          karyawanId_tahunAjaranId: {
+            karyawanId: waliKelasId,
+            tahunAjaranId: tahunAjaranAktif.id,
+          },
+        },
       });
 
       if (sudahMenjadiWali && sudahMenjadiWali.kelasId !== id) {
@@ -143,12 +164,23 @@ export async function PATCH(
 
       if (waliKelasId) {
         await tx.waliKelas.upsert({
-          where: { kelasId: id },
+          where: {
+            kelasId_tahunAjaranId: {
+              kelasId: id,
+              tahunAjaranId: tahunAjaranAktif.id,
+            },
+          },
           update: { karyawanId: waliKelasId },
-          create: { kelasId: id, karyawanId: waliKelasId },
+          create: {
+            kelasId: id,
+            karyawanId: waliKelasId,
+            tahunAjaranId: tahunAjaranAktif.id,
+          },
         });
       } else {
-        await tx.waliKelas.deleteMany({ where: { kelasId: id } });
+        await tx.waliKelas.deleteMany({
+          where: { kelasId: id, tahunAjaranId: tahunAjaranAktif.id },
+        });
       }
 
       return kelasData;

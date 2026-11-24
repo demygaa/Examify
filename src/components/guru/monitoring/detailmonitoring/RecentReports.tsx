@@ -1,7 +1,11 @@
 import SecurityTimeline from "./RecentData";
 
 export default function RecentReports() {
-    const activities = [
+    const activities: {
+        id: number;
+        title: string;
+        icon: "tab" | "face" | "app";
+    }[] = [
         {
             id: 1,
             title: "Bagus berpindah tab browser",

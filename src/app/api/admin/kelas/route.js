@@ -6,7 +6,10 @@ export async function GET() {
     const kelas = await prisma.kelas.findMany({
       include: {
         jurusan: true,
-        waliKelas: { include: { karyawan: true } },
+        waliKelas: {
+          where: { tahunAjaran: { isActive: true } },
+          include: { karyawan: true },
+        },
         _count: {
           select: {
 
@@ -25,9 +28,9 @@ export async function GET() {
       kodeKelas: k.kodeKelas,
       kodeJurusan: k.jurusan.kode,
       jumlahSiswa: k._count.siswa,
-      waliKelasId: k.waliKelas?.karyawanId ?? null,
-      waliKelasNama: k.waliKelas?.karyawan.nama ?? null,
-      waliKelasNip: k.waliKelas?.karyawan.nip ?? null,
+      waliKelasId: k.waliKelas[0]?.karyawanId ?? null,
+      waliKelasNama: k.waliKelas[0]?.karyawan.nama ?? null,
+      waliKelasNip: k.waliKelas[0]?.karyawan.nip ?? null,
     }));
 
     return NextResponse.json({ success: true, data });
@@ -57,7 +60,20 @@ export async function POST(request) {
 
     const kodeKelas = kode_kelas.trim().toUpperCase();
 
+    let tahunAjaranAktif = null;
+
     if (waliKelasId) {
+      tahunAjaranAktif = await prisma.tahunAjaran.findFirst({
+        where: { isActive: true },
+      });
+
+      if (!tahunAjaranAktif) {
+        return NextResponse.json(
+          { success: false, message: "Belum ada tahun ajaran aktif" },
+          { status: 400 }
+        );
+      }
+
       const guru = await prisma.karyawan.findFirst({
         where: { id: waliKelasId, jenis: "GURU" },
       });
@@ -69,8 +85,11 @@ export async function POST(request) {
         );
       }
 
-      const sudahMenjadiWali = await prisma.waliKelas.findUnique({
-        where: { karyawanId: waliKelasId },
+      const sudahMenjadiWali = await prisma.waliKelas.findFirst({
+        where: {
+          karyawanId: waliKelasId,
+          tahunAjaranId: tahunAjaranAktif.id,
+        },
       });
 
       if (sudahMenjadiWali) {
@@ -96,7 +115,12 @@ export async function POST(request) {
           kodeKelas: kodeKelas,
           jurusanId: jurusanData.id,
           waliKelas: waliKelasId
-            ? { create: { karyawanId: waliKelasId } }
+            ? {
+                create: {
+                  karyawanId: waliKelasId,
+                  tahunAjaranId: tahunAjaranAktif.id,
+                },
+              }
             : undefined,
         },
       });

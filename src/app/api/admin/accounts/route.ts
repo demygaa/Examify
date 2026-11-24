@@ -20,7 +20,10 @@ export async function GET() {
                 },
                 karyawan: {
                     include: {
-                        mapel: { include: { mapel: true } },
+                        mapel: {
+                            where: { tahunAjaran: { isActive: true } },
+                            include: { mapel: true },
+                        },
                     },
                 },
             },
@@ -83,21 +86,21 @@ export async function POST(request: Request) {
         let tahunAjaranId = "";
         let selectedMapelIds: string[] = [];
 
+        const tahunAjaranAktif = await prisma.tahunAjaran.findFirst({
+            where: { isActive: true },
+        });
+
+        if ((role === "SISWA" || role === "GURU") && !tahunAjaranAktif) {
+            return NextResponse.json(
+                { success: false, message: "Belum ada tahun ajaran aktif" },
+                { status: 400 }
+            );
+        }
+
         if (role === "SISWA") {
             if (!nis || !kelas) {
                 return NextResponse.json(
                     { success: false, message: "NIS dan kelas wajib diisi" },
-                    { status: 400 }
-                );
-            }
-
-            const tahunAjaran = await prisma.tahunAjaran.findFirst({
-                where: { isActive: true },
-            });
-
-            if (!tahunAjaran) {
-                return NextResponse.json(
-                    { success: false, message: "Belum ada tahun ajaran aktif" },
                     { status: 400 }
                 );
             }
@@ -114,7 +117,7 @@ export async function POST(request: Request) {
             }
 
             loginUsername = String(nis).trim();
-            tahunAjaranId = tahunAjaran.id;
+            tahunAjaranId = tahunAjaranAktif!.id;
         }
 
         if (role === "GURU") {
@@ -165,6 +168,7 @@ export async function POST(request: Request) {
             }
 
             loginUsername = String(nip).trim();
+            tahunAjaranId = tahunAjaranAktif!.id;
         }
 
         if (role === "ADMIN") {
@@ -212,11 +216,14 @@ export async function POST(request: Request) {
                                   jenis: role === "GURU" ? "GURU" : "ADMIN",
                                   mapel:
                                       role === "GURU"
-                                          ? {
-                                                create: selectedMapelIds.map(
-                                                    (mapelId) => ({ mapelId })
-                                                ),
-                                            }
+                                            ? {
+                                                  create: selectedMapelIds.map(
+                                                      (mapelId) => ({
+                                                          mapelId,
+                                                          tahunAjaranId,
+                                                      })
+                                                  ),
+                                              }
                                           : undefined,
                               },
                           }

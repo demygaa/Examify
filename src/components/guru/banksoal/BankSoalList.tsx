@@ -7,6 +7,10 @@ export type BankSoalItem = {
     id: string;
     mapel: string;
     judul: string;
+    deskripsi: string | null;
+    status: "DRAFT" | "SIAP" | "TERJADWAL" | "BERLANGSUNG" | "SELESAI";
+    statusLabel: string;
+    jumlahSoal: number;
     soal: string;
     value: string;
     recent: string;
@@ -46,8 +50,11 @@ export default function BankSoalList({
                     id={examcd.id}
                     mapel={examcd.mapel}
                     judul={examcd.judul}
+                    deskripsi={examcd.deskripsi}
+                    status={examcd.status}
+                    statusLabel={examcd.statusLabel}
+                    jumlahSoal={examcd.jumlahSoal}
                     soal={examcd.soal}
-                    value={examcd.value}
                     recent={examcd.recent}
                 />
             ))}

@@ -7,7 +7,6 @@ datasource db {
   provider = "mysql"
 }
 
-
 enum Role {
   ADMIN
   GURU
@@ -49,8 +48,58 @@ enum ActivityStatus {
   FAILED
 }
 
+enum TipeSoal {
+  PILIHAN_GANDA
+  PILIHAN_GANDA_KOMPLEKS
+  BENAR_SALAH
+  ESAI
+}
 
+enum StatusBankSoal {
+  DRAFT
+  SIAP
+  TERJADWAL
+  BERLANGSUNG
+  SELESAI
+}
 
+enum Semester {
+  GANJIL
+  GENAP
+}
+
+enum StatusUjian {
+  DRAFT
+  TERJADWAL
+  BERLANGSUNG
+  SELESAI
+}
+
+enum StatusPeserta {
+  BELUM_MULAI
+  MENGERJAKAN
+  SELESAI
+}
+
+enum AlasanSelesai {
+  SUBMIT_SISWA
+  WAKTU_HABIS
+  DITUTUP_GURU
+  LANGGAR_ATURAN
+}
+
+enum StatusKoreksi {
+  BELUM
+  OTOMATIS
+  DIKOREKSI_AI
+  DIVERIFIKASI_GURU
+}
+
+enum JenisPelanggaran {
+  PINDAH_TAB
+  KELUAR_FULLSCREEN
+  LAINNYA
+}
 
 model User {
   id        String     @id @default(cuid())
@@ -64,9 +113,8 @@ model User {
 
   siswa    Siswa?
   karyawan Karyawan?
-  laporan  Laporan[] 
+  laporan  Laporan[]
 }
-
 
 model Siswa {
   id     String      @id @default(cuid())
@@ -75,8 +123,9 @@ model Siswa {
   nama   String
   status StatusSiswa @default(AKTIF)
 
-  user         User?        @relation(fields: [userId], references: [id])
+  user         User?          @relation(fields: [userId], references: [id])
   riwayatKelas SiswaKelas[]
+  PesertaUjian PesertaUjian[]
 }
 
 model Karyawan {
@@ -86,9 +135,11 @@ model Karyawan {
   nama   String
   jenis  JenisKaryawan
 
-  user      User?       @relation(fields: [userId], references: [id])
-  mapel     GuruMapel[]
-  waliKelas WaliKelas?
+  user          User?          @relation(fields: [userId], references: [id])
+  mapel         GuruMapel[]
+  waliKelas     WaliKelas[]
+  bankSoal      BankSoal[]
+  aktivitasLogs AktivitasLog[]
 }
 
 model MataPelajaran {
@@ -98,17 +149,22 @@ model MataPelajaran {
   isActive  Boolean  @default(true)
   createdAt DateTime @default(now())
 
-  guru GuruMapel[]
+  guru     GuruMapel[]
+  bankSoal BankSoal[]
 }
 
 model GuruMapel {
-  karyawanId String
-  mapelId    String
+  id            String @id @default(cuid())
+  karyawanId    String
+  mapelId       String
+  tahunAjaranId String
 
-  karyawan Karyawan      @relation(fields: [karyawanId], references: [id])
-  mapel    MataPelajaran @relation(fields: [mapelId], references: [id])
+  karyawan    Karyawan      @relation(fields: [karyawanId], references: [id])
+  mapel       MataPelajaran @relation(fields: [mapelId], references: [id])
+  tahunAjaran TahunAjaran   @relation(fields: [tahunAjaranId], references: [id])
 
-  @@id([karyawanId, mapelId])
+  @@unique([karyawanId, mapelId, tahunAjaranId])
+  @@index([tahunAjaranId])
 }
 
 model Jurusan {
@@ -125,31 +181,42 @@ model Kelas {
   jurusanId String
   kodeKelas String @unique // X-RPL-1
 
-  jurusan Jurusan      @relation(fields: [jurusanId], references: [id])
-  siswa   SiswaKelas[]
-  waliKelas WaliKelas?
+  jurusan        Jurusan         @relation(fields: [jurusanId], references: [id])
+  siswa          SiswaKelas[]
+  waliKelas      WaliKelas[]
+  bankSoal       BankSoal[]      @relation("BankSoalKelasLegacy")
+  bankSoalTarget BankSoalKelas[] @relation("KelasBankSoalTarget")
 }
 
 model WaliKelas {
-  id         String   @id @default(cuid())
-  kelasId    String   @unique
-  karyawanId String   @unique
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
+  id            String   @id @default(cuid())
+  kelasId       String
+  karyawanId    String
+  tahunAjaranId String
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
 
-  kelas    Kelas    @relation(fields: [kelasId], references: [id], onDelete: Cascade)
-  karyawan Karyawan @relation(fields: [karyawanId], references: [id], onDelete: Restrict)
+  kelas       Kelas       @relation(fields: [kelasId], references: [id], onDelete: Cascade)
+  karyawan    Karyawan    @relation(fields: [karyawanId], references: [id], onDelete: Restrict)
+  tahunAjaran TahunAjaran @relation(fields: [tahunAjaranId], references: [id])
+
+  @@unique([kelasId, tahunAjaranId])
+  @@unique([karyawanId, tahunAjaranId])
+  @@index([tahunAjaranId])
 }
 
 model TahunAjaran {
-  id       String  @id @default(cuid())
-  nama     String  @unique // 2025/2026
-  isActive Boolean @default(false)
+  id        String   @id @default(cuid())
+  nama      String   @unique // 2025/2026
+  isActive  Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   siswaKelas SiswaKelas[]
+  guruMapel  GuruMapel[]
+  waliKelas  WaliKelas[]
+  bankSoal   BankSoal[]
 }
-
-
 
 model SiswaKelas {
   id            String   @id @default(cuid())
@@ -167,37 +234,37 @@ model SiswaKelas {
 }
 
 model School {
-  id          String   @id @default("main")
+  id          String  @id @default("main")
   name        String
-  npsn        String   @unique @db.VarChar(8)
-  logoUrl     String?  @db.MediumText
-  description String?  @db.Text
+  npsn        String  @unique @db.VarChar(8)
+  logoUrl     String? @db.MediumText
+  description String? @db.Text
 
-  email       String?
-  phone       String?
-  website     String?
+  email   String?
+  phone   String?
+  website String?
 
-  address     String?  @db.Text
-  city        String
-  province    String
-  postalCode  String?  @db.VarChar(5)
+  address    String? @db.Text
+  city       String
+  province   String
+  postalCode String? @db.VarChar(5)
 
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
 
 model Laporan {
-  id        String          @id @default(cuid())
-  judul     String                          // Kolom "Laporan"
-  isi       String?         @db.Text        // Detail laporan
-  kategori  KategoriLaporan                 // Kolom "Kategori"
-  status    StatusLaporan   @default(PENDING)
+  id       String          @id @default(cuid())
+  judul    String // Kolom "Laporan"
+  isi      String?         @db.Text // Detail laporan
+  kategori KategoriLaporan // Kolom "Kategori"
+  status   StatusLaporan   @default(PENDING)
 
-  userId    String                          // Kolom "Dikirim"
-  user      User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId String // Kolom "Dikirim"
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  createdAt DateTime        @default(now()) // Kolom "Terkirim"
-  updatedAt DateTime        @updatedAt
+  createdAt DateTime @default(now()) // Kolom "Terkirim"
+  updatedAt DateTime @updatedAt
 
   @@index([userId])
   @@index([status])
@@ -205,11 +272,11 @@ model Laporan {
 }
 
 model SystemSetting {
-  id              String   @id @default("main")
-  systemName      String   @default("Examify")
-  maintenanceMode Boolean  @default(false)
-  sessionTimeout  Int      @default(30) // menit
-  timezone        String   @default("WIB") // WIB | WITA | WIT
+  id              String  @id @default("main")
+  systemName      String  @default("Examify")
+  maintenanceMode Boolean @default(false)
+  sessionTimeout  Int     @default(30) // menit
+  timezone        String  @default("WIB") // WIB | WITA | WIT
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -224,5 +291,130 @@ model ActivityLog {
 
   createdAt DateTime @default(now())
 
+  @@index([createdAt])
+}
+
+model BankSoal {
+  id            String         @id @default(cuid())
+  judul         String
+  deskripsi     String?        @db.Text
+  mapelId       String
+  kelasId       String?
+  tahunAjaranId String
+  semester      Semester
+  durasiMenit   Int            @default(60)
+  semuaKelas    Boolean        @default(false)
+  token         String?        @unique @db.VarChar(10) // kode join siswa, dibuat server saat dijadwalkan
+  mulaiAt       DateTime? // jadwal buka, wajib saat TERJADWAL
+  selesaiAt     DateTime? // jadwal tutup, harus > mulaiAt
+  pembuatId     String // Karyawan.id (bukan User.id)
+  status        StatusBankSoal @default(DRAFT)
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  deletedAt     DateTime?
+
+  mapel       MataPelajaran   @relation(fields: [mapelId], references: [id])
+  kelas       Kelas?          @relation("BankSoalKelasLegacy", fields: [kelasId], references: [id])
+  tahunAjaran TahunAjaran     @relation(fields: [tahunAjaranId], references: [id])
+  pembuat     Karyawan        @relation(fields: [pembuatId], references: [id])
+  soal        Soal[]
+  targetKelas BankSoalKelas[] @relation("BankSoalTargetKelas")
+  peserta     PesertaUjian[]
+
+  @@index([pembuatId, status])
+  @@index([mapelId])
+  @@index([kelasId, tahunAjaranId])
+  @@index([status, mulaiAt])
+}
+
+model BankSoalKelas {
+  bankSoalId String
+  kelasId    String
+
+  bankSoal BankSoal @relation("BankSoalTargetKelas", fields: [bankSoalId], references: [id], onDelete: Cascade)
+  kelas    Kelas    @relation("KelasBankSoalTarget", fields: [kelasId], references: [id], onDelete: Cascade)
+
+  @@id([bankSoalId, kelasId])
+  @@index([kelasId])
+}
+
+model Soal {
+  id          String   @id @default(cuid())
+  bankSoalId  String
+  urutan      Int
+  tipe        TipeSoal
+  pertanyaan  String   @db.Text // teks / HTML dari editor
+  gambarUrl   String?  @db.VarChar(500) // JPG/JPEG/PNG/WEBP, simpan URL file, bukan base64
+  bobot       Decimal  @default(1) @db.Decimal(6, 2) // di JSON jadi string, ubah ke Number di API
+  pembahasan  String?  @db.Text
+  kunciEsai   String?  @db.Text // jawaban acuan / poin penting untuk AI, wajib untuk ESAI
+  rubrik      String?  @db.Text // kriteria & pembagian skor, hanya untuk ESAI
+  skorParsial Boolean  @default(false) // hanya PILIHAN_GANDA_KOMPLEKS: false = benar semua baru dapat skor, true = nilai sebagian
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  bankSoal   BankSoal         @relation(fields: [bankSoalId], references: [id], onDelete: Cascade)
+  opsi       OpsiSoal[]
+  pernyataan PernyataanSoal[]
+
+  @@index([bankSoalId, urutan])
+}
+
+model OpsiSoal {
+  id        String  @id @default(cuid())
+  soalId    String
+  urutan    Int
+  label     String  @db.VarChar(2) // A, B, C, D, E
+  teks      String  @db.Text
+  gambarUrl String? @db.VarChar(500)
+  isBenar   Boolean @default(false)
+
+  soal Soal @relation(fields: [soalId], references: [id], onDelete: Cascade)
+
+  @@unique([soalId, urutan])
+}
+
+model PernyataanSoal {
+  id        String   @id @default(cuid())
+  soalId    String
+  urutan    Int
+  teks      String   @db.Text
+  isBenar   Boolean
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  soal Soal @relation(fields: [soalId], references: [id], onDelete: Cascade)
+
+  @@unique([soalId, urutan])
+  @@index([soalId])
+}
+
+model PesertaUjian {
+  id         String        @id @default(cuid())
+  bankSoalId String
+  siswaId    String
+  status     StatusPeserta @default(MENGERJAKAN)
+  mulaiAt    DateTime      @default(now()) // saat siswa join
+  selesaiAt  DateTime?
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+
+  bankSoal BankSoal @relation(fields: [bankSoalId], references: [id], onDelete: Cascade)
+  siswa    Siswa    @relation(fields: [siswaId], references: [id])
+
+  @@unique([bankSoalId, siswaId])
+  @@index([siswaId])
+  @@index([bankSoalId, status])
+}
+
+model AktivitasLog {
+  id        String   @id @default(cuid())
+  userId    String
+  aktivitas String   @db.Text
+  createdAt DateTime @default(now())
+
+  karyawan Karyawan @relation(fields: [userId], references: [id])
+
+  @@index([userId])
   @@index([createdAt])
 }

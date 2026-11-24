@@ -2,8 +2,13 @@
 
 import { ArrowDownUp, ChevronDown, Search } from "lucide-react";
 import { useState } from "react";
+import {
+    STATUS_BANK_SOAL_LABEL,
+    type StatusBankSoal,
+} from "@/src/lib/bank-soal";
 
 export type SortOrder = "newest" | "oldest";
+export type StatusFilter = "all" | StatusBankSoal;
 
 type BankSoalFilterProps = {
     query: string;
@@ -11,6 +16,8 @@ type BankSoalFilterProps = {
     selectedMapel: string;
     onMapelChange: (value: string) => void;
     mapelOptions: string[];
+    selectedStatus: StatusFilter;
+    onStatusChange: (value: StatusFilter) => void;
     sortOrder: SortOrder;
     onSortOrderChange: (value: SortOrder) => void;
 };
@@ -21,14 +28,29 @@ export default function BankSoalFilter({
     selectedMapel,
     onMapelChange,
     mapelOptions,
+    selectedStatus,
+    onStatusChange,
     sortOrder,
     onSortOrderChange,
 }: BankSoalFilterProps) {
     const [mapelOpen, setMapelOpen] = useState(false);
+    const [statusOpen, setStatusOpen] = useState(false);
     const [sortOpen, setSortOpen] = useState(false);
+
+    const statusOptions: StatusBankSoal[] = [
+        "DRAFT",
+        "SIAP",
+        "TERJADWAL",
+        "BERLANGSUNG",
+        "SELESAI",
+    ];
 
     const mapelLabel =
         selectedMapel === "all" ? "Semua Mapel" : selectedMapel;
+    const statusLabel =
+        selectedStatus === "all"
+            ? "Semua Status"
+            : STATUS_BANK_SOAL_LABEL[selectedStatus];
     const sortLabel = sortOrder === "newest" ? "Terbaru" : "Terlama";
 
     return (
@@ -49,11 +71,59 @@ export default function BankSoalFilter({
             </div>
 
             <div className="flex flex-col gap-3 sm:flex-row">
+                <div className="relative min-w-[170px]">
+                    <button
+                        type="button"
+                        onClick={() => {
+                            setStatusOpen((open) => !open);
+                            setMapelOpen(false);
+                            setSortOpen(false);
+                        }}
+                        className="flex w-full items-center justify-between gap-2 rounded-lg border border-slate-300 px-3 py-1.5 text-xs text-black sm:px-4 sm:py-2 sm:text-sm"
+                    >
+                        <span className="truncate">{statusLabel}</span>
+
+                        <ChevronDown
+                            size={14}
+                            className={`shrink-0 transition-transform ${
+                                statusOpen ? "rotate-180" : ""
+                            }`}
+                        />
+                    </button>
+
+                    {statusOpen && (
+                        <div className="absolute left-0 top-full z-20 mt-1 min-w-full overflow-hidden rounded-lg border border-slate-200 bg-white shadow-lg sm:mt-2">
+                            {(
+                                ["all", ...statusOptions] as StatusFilter[]
+                            ).map((value) => (
+                                <button
+                                    type="button"
+                                    key={value}
+                                    onClick={() => {
+                                        onStatusChange(value);
+                                        setStatusOpen(false);
+                                    }}
+                                    className={`w-full whitespace-nowrap px-3 py-1.5 text-left text-sm hover:bg-slate-100 sm:px-4 sm:py-2 ${
+                                        selectedStatus === value
+                                            ? "font-semibold text-blue-600"
+                                            : "text-black"
+                                    }`}
+                                >
+                                    {value === "all"
+                                        ? "Semua Status"
+                                        : STATUS_BANK_SOAL_LABEL[value]}
+                                </button>
+                            ))}
+                        </div>
+                    )}
+                </div>
+
                 <div className="relative min-w-[180px]">
                     <button
                         type="button"
                         onClick={() => {
                             setMapelOpen((open) => !open);
+                            setStatusOpen(false);
                             setSortOpen(false);
                         }}
                         className="flex w-full items-center justify-between gap-2 rounded-lg border border-slate-300 px-3 py-1.5 text-xs text-black sm:px-4 sm:py-2 sm:text-sm"
@@ -112,6 +182,7 @@ export default function BankSoalFilter({
                         onClick={() => {
                             setSortOpen((open) => !open);
                             setMapelOpen(false);
+                            setStatusOpen(false);
                         }}
                         className="flex w-full items-center justify-between gap-2 rounded-lg border border-slate-300 px-3 py-1.5 text-xs text-black sm:px-4 sm:py-2 sm:text-sm"
                     >

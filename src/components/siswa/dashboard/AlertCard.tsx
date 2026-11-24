@@ -30,7 +30,7 @@ export default function AlertCard() {
                     color="blue"
                 />
                 <p className="text-[15px] text-black text-slate-800">
-                    Pastikan koneksi internet stabil minimal 5Mbps sebelum menekan tombol "Mulai".
+                    Pastikan koneksi internet stabil minimal 5Mbps sebelum menekan tombol &quot;Mulai&quot;.
                 </p>
             </div>
             <div className="mt-[20px] flex flex-row items-center gap-4">

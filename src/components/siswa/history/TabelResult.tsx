@@ -31,7 +31,7 @@ export default function ExamHistoryTable({ exams }: Props) {
 
 
 
-    let filteredExams =
+    const filteredExams =
         selectedMapel === "Semua Subjek"
             ? [...exams]
             : exams.filter(

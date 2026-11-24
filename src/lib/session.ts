@@ -47,3 +47,112 @@ export async function getAdminUser(): Promise<SessionUser | null> {
     const user = await getCurrentUser();
     return user && user.role === "ADMIN" ? user : null;
 }
+
+export type GuruProfile = {
+    karyawanId: string;
+    username: string;
+    nama: string;
+    nip: string | null;
+    prodi: string;
+    mapel: { id: string; kode: string; nama: string }[];
+    waliKelas: { id: string; kodeKelas: string }[];
+    tahunAjaran: { id: string; nama: string } | null;
+};
+
+export async function getGuruProfile(): Promise<GuruProfile | null> {
+    const user = await getCurrentUser();
+
+    if (!user || user.role !== "GURU") {
+        return null;
+    }
+
+    const [karyawan, tahunAjaran] = await Promise.all([
+        prisma.karyawan.findUnique({
+            where: { userId: user.userId },
+            include: {
+                mapel: {
+                    where: { tahunAjaran: { isActive: true } },
+                    include: { mapel: true },
+                },
+                waliKelas: {
+                    where: { tahunAjaran: { isActive: true } },
+                    include: { kelas: true },
+                },
+            },
+        }),
+        prisma.tahunAjaran.findFirst({ where: { isActive: true } }),
+    ]);
+
+    if (!karyawan) {
+        return null;
+    }
+
+    const mapel = karyawan.mapel.map((item) => ({
+        id: item.mapel.id,
+        kode: item.mapel.kode,
+        nama: item.mapel.nama,
+    }));
+
+    return {
+        karyawanId: karyawan.id,
+        username: user.username,
+        nama: karyawan.nama,
+        nip: karyawan.nip,
+        prodi: mapel.map((item) => item.nama).join(", "),
+        mapel,
+        waliKelas: karyawan.waliKelas.map((item) => ({
+            id: item.kelasId,
+            kodeKelas: item.kelas.kodeKelas,
+        })),
+        tahunAjaran: tahunAjaran
+            ? { id: tahunAjaran.id, nama: tahunAjaran.nama }
+            : null,
+    };
+}
+
+export type SiswaProfile = {
+    siswaId: string;
+    userId: string;
+    username: string;
+    nis: string;
+    nama: string;
+    status: "AKTIF" | "LULUS" | "PINDAH" | "KELUAR";
+    kelasIds: string[];
+    tahunAjaranId: string | null;
+};
+
+export async function getSiswaProfile(): Promise<SiswaProfile | null> {
+    const user = await getCurrentUser();
+
+    if (!user || user.role !== "SISWA") {
+        return null;
+    }
+
+    const [siswa, tahunAjaran] = await Promise.all([
+        prisma.siswa.findUnique({
+            where: { userId: user.userId },
+            include: {
+                riwayatKelas: {
+                    where: { tahunAjaran: { isActive: true } },
+                    select: { kelasId: true },
+                },
+            },
+        }),
+        prisma.tahunAjaran.findFirst({ where: { isActive: true } }),
+    ]);
+
+    if (!siswa) {
+        return null;
+    }
+
+    return {
+        siswaId: siswa.id,
+        userId: user.userId,
+        username: user.username,
+        nis: siswa.nis,
+        nama: siswa.nama,
+        status: siswa.status,
+        kelasIds: siswa.riwayatKelas.map((item) => item.kelasId),
+        tahunAjaranId: tahunAjaran?.id ?? null,
+    };
+}

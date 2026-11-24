@@ -1,5 +1,3 @@
-import { title } from "process";
-
 type examPageCardProps = {
     title: string
     value: string

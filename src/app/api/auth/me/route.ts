@@ -43,7 +43,14 @@ export async function GET() {
                 },
                 karyawan: {
                     include: {
-                        mapel: { include: { mapel: true } },
+                        mapel: {
+                            where: { tahunAjaran: { isActive: true } },
+                            include: { mapel: true },
+                        },
+                        waliKelas: {
+                            where: { tahunAjaran: { isActive: true } },
+                            include: { kelas: true },
+                        },
                     },
                 },
             },
@@ -91,14 +98,28 @@ export async function GET() {
                 kode: m.mapel.kode,
                 nama: m.mapel.nama,
             }));
+            const daftarWaliKelas = user.karyawan.waliKelas.map((w) => ({
+                id: w.kelasId,
+                kodeKelas: w.kelas.kodeKelas,
+            }));
+            const tahunAjaranAktif = await prisma.tahunAjaran.findFirst({
+                where: { isActive: true },
+            });
 
             profile = {
                 id: user.karyawan.id,
+                username: user.username,
                 nama: user.karyawan.nama,
                 nip: user.karyawan.nip,
-                // gabungan teks, supaya komponen lama yang memakai "prodi" tetap jalan
                 prodi: daftarMapel.map((m) => m.nama).join(", "),
                 mapel: daftarMapel,
+                waliKelas: daftarWaliKelas,
+                tahunAjaran: tahunAjaranAktif
+                    ? {
+                          id: tahunAjaranAktif.id,
+                          nama: tahunAjaranAktif.nama,
+                      }
+                    : null,
             };
         } else if (role === "ADMIN" && user.karyawan) {
             profile = {

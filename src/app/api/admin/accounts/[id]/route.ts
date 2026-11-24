@@ -35,8 +35,14 @@ export async function GET(
                 },
                 karyawan: {
                     include: {
-                        mapel: { include: { mapel: true } },
-                        waliKelas: { include: { kelas: true } },
+                        mapel: {
+                            where: { tahunAjaran: { isActive: true } },
+                            include: { mapel: true },
+                        },
+                        waliKelas: {
+                            where: { tahunAjaran: { isActive: true } },
+                            include: { kelas: true },
+                        },
                     },
                 },
             },
@@ -50,6 +56,7 @@ export async function GET(
         }
 
         const kelas = user.siswa?.riwayatKelas[0]?.kelas;
+        const waliKelas = user.karyawan?.waliKelas[0];
 
         return NextResponse.json({
             success: true,
@@ -71,10 +78,10 @@ export async function GET(
                     })) ?? [],
                 mapelIds:
                     user.karyawan?.mapel.map((item) => item.mapelId) ?? [],
-                waliKelas: user.karyawan?.waliKelas
+                waliKelas: waliKelas
                     ? {
-                          kelasId: user.karyawan.waliKelas.kelasId,
-                          kodeKelas: user.karyawan.waliKelas.kelas.kodeKelas,
+                          kelasId: waliKelas.kelasId,
+                          kodeKelas: waliKelas.kelas.kodeKelas,
                       }
                     : null,
                 createdAt: user.createdAt.toISOString(),
@@ -120,6 +127,20 @@ export async function PATCH(
         }
 
         let selectedMapelIds: string[] = [];
+
+        const tahunAjaranAktif =
+            user.role === "GURU"
+                ? await prisma.tahunAjaran.findFirst({
+                      where: { isActive: true },
+                  })
+                : null;
+
+        if (user.role === "GURU" && !tahunAjaranAktif) {
+            return NextResponse.json(
+                { success: false, message: "Belum ada tahun ajaran aktif" },
+                { status: 400 }
+            );
+        }
 
         if (user.role === "GURU") {
             if (Array.isArray(mapelIds)) {
@@ -171,13 +192,17 @@ export async function PATCH(
                 });
 
                 await tx.guruMapel.deleteMany({
-                    where: { karyawanId: user.karyawan.id },
+                    where: {
+                        karyawanId: user.karyawan.id,
+                        tahunAjaranId: tahunAjaranAktif!.id,
+                    },
                 });
 
                 await tx.guruMapel.createMany({
                     data: selectedMapelIds.map((mapelId) => ({
                         karyawanId: user.karyawan!.id,
                         mapelId,
+                        tahunAjaranId: tahunAjaranAktif!.id,
                     })),
                 });
             } else if (user.karyawan) {

@@ -54,7 +54,10 @@ export async function POST(request: Request) {
                 },
                 karyawan: {
                     include: {
-                        mapel: { include: { mapel: true } },
+                        mapel: {
+                            where: { tahunAjaran: { isActive: true } },
+                            include: { mapel: true },
+                        },
                     },
                 },
             },

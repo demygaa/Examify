@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import BankSoalFilter, {
     type SortOrder,
+    type StatusFilter,
 } from "@/src/components/guru/banksoal/BankSoalFilter";
 import BankSoalList, {
     type BankSoalItem,
@@ -19,6 +20,7 @@ export default function BankSoalContent({
 }: BankSoalContentProps) {
     const [query, setQuery] = useState("");
     const [selectedMapel, setSelectedMapel] = useState("all");
+    const [selectedStatus, setSelectedStatus] = useState<StatusFilter>("all");
     const [sortOrder, setSortOrder] = useState<SortOrder>("newest");
     const [page, setPage] = useState(1);
 
@@ -29,13 +31,16 @@ export default function BankSoalContent({
             const matchesMapel =
                 selectedMapel === "all" || item.mapel === selectedMapel;
 
+            const matchesStatus =
+                selectedStatus === "all" || item.status === selectedStatus;
+
             const matchesQuery =
                 normalizedQuery.length === 0 ||
-                [item.judul, item.mapel, item.soal].some((value) =>
-                    value.toLowerCase().includes(normalizedQuery)
+                [item.judul, item.mapel, item.soal, item.deskripsi ?? ""].some(
+                    (value) => value.toLowerCase().includes(normalizedQuery)
                 );
 
-            return matchesMapel && matchesQuery;
+            return matchesMapel && matchesStatus && matchesQuery;
         });
 
         return result.sort((a, b) => {
@@ -44,7 +49,7 @@ export default function BankSoalContent({
 
             return sortOrder === "newest" ? bTime - aTime : aTime - bTime;
         });
-    }, [items, query, selectedMapel, sortOrder]);
+    }, [items, query, selectedMapel, selectedStatus, sortOrder]);
 
     const handleQueryChange = (value: string) => {
         setQuery(value);
@@ -53,6 +58,11 @@ export default function BankSoalContent({
 
     const handleMapelChange = (value: string) => {
         setSelectedMapel(value);
+        setPage(1);
+    };
+
+    const handleStatusChange = (value: StatusFilter) => {
+        setSelectedStatus(value);
         setPage(1);
     };
 
@@ -69,6 +79,8 @@ export default function BankSoalContent({
                 selectedMapel={selectedMapel}
                 onMapelChange={handleMapelChange}
                 mapelOptions={mapelOptions}
+                selectedStatus={selectedStatus}
+                onStatusChange={handleStatusChange}
                 sortOrder={sortOrder}
                 onSortOrderChange={handleSortOrderChange}
             />

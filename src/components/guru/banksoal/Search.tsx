@@ -2,23 +2,24 @@
 
 import { ChevronDown, Search } from "lucide-react";
 import { useState } from "react";
+import { useGuruSession } from "../GuruSessionProvider";
 
 type SearchCardPropsFilter = {
     selectedYear?: string;
-    onYearChange: (value: string) => void;
+    onYearChange?: (value: string) => void;
 };
 
 export default function SearchCard({
     selectedYear,
     onYearChange,
 }: SearchCardPropsFilter) {
-    const [yearOpen, setYearOpen] = useState(false);
+    const profile = useGuruSession();
+    const tahunAktif = profile?.tahunAjaran?.nama ?? "";
+    const yearOption = tahunAktif ? [tahunAktif] : [];
 
-    const yearOption = [
-        "2023-2024",
-        "2024-2025",
-        "2025-2026",
-    ];
+    const [yearOpen, setYearOpen] = useState(false);
+    const [internalYear, setInternalYear] = useState(tahunAktif);
+    const displayedYear = selectedYear ?? internalYear;
 
     return (
         <div className="bg-white rounded-xl p-2.5 sm:p-3 flex flex-col sm:flex-row items-center justify-between gap-3 sm:gap-4 shadow-sm w-full">
@@ -44,7 +45,7 @@ export default function SearchCard({
                     onClick={() => setYearOpen(!yearOpen)}
                     className="flex items-center gap-1 sm:gap-2 border border-slate-300 rounded-lg px-3 sm:px-4 py-1.5 sm:py-2 text-black text-right text-xs sm:text-sm"
                 >
-                    {selectedYear}
+                    {displayedYear || "Tahun ajaran belum diatur"}
                     <ChevronDown
                         size={14}
                         className={`transition-transform ${
@@ -60,7 +61,8 @@ export default function SearchCard({
                                 type="button"
                                 key={year}
                                 onClick={() => {
-                                    onYearChange(year);
+                                    onYearChange?.(year);
+                                    setInternalYear(year);
                                     setYearOpen(false);
                                 }}
                                 className="w-full text-left px-3 sm:px-4 py-1.5 sm:py-2 text-black hover:bg-slate-100 text-sm"

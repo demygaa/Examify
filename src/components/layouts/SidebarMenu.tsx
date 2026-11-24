@@ -8,6 +8,7 @@ import {
     UserCog,
     School,
     HelpCircle,
+    CalendarRange,
 } from "lucide-react";
 
 export const sidebarMenus = {
@@ -69,6 +70,11 @@ export const sidebarMenus = {
             label: "Master Data",
             href: "/admin/masterdata",
             icon: Database,
+        },
+        {
+            label: "Kelola Tahun Ajaran",
+            href: "/admin/tahunajaran",
+            icon: CalendarRange,
         },
         {
             label: "Kelola Sekolah",

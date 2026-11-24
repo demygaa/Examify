@@ -5,7 +5,6 @@ import FastActionMon from "@/src/components/guru/monitoring/detailmonitoring/Fas
 import HeaderTableMon from "@/src/components/guru/monitoring/detailmonitoring/HeadertableMon";
 import TableMon from "@/src/components/guru/monitoring/detailmonitoring/TableMon";
 import RecentReports from "@/src/components/guru/monitoring/detailmonitoring/RecentReports";
-import PagenationMon from "@/src/components/guru/monitoring/detailmonitoring/PaginationCardmon";
 
 type Props = {
     params: Promise<{
@@ -59,9 +58,9 @@ export default async function MonitoringDetail({ params }: Props) {
     return (
         <div>
             <CardDetaiTitle
-                title={card?.judul}
-                kelas={card?.kelas}
-                soal={card?.soal}
+                title={card?.judul ?? "-"}
+                kelas={card?.kelas ?? "-"}
+                soal={card?.soal ?? "-"}
             />
 
             <div className="flex flex-col lg:flex-row gap-[20px] mt-[20px]">

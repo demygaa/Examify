@@ -332,6 +332,10 @@ export function validateImportRows(
                 errors.push("NIP wajib diisi");
             }
 
+            if (!lookups.tahunAjaranId) {
+                errors.push("Belum ada tahun ajaran aktif");
+            }
+
             const mapelValue = get("mapel");
 
             if (!mapelValue) {
@@ -464,7 +468,10 @@ export async function createImportedAccount(
                         nip,
                         jenis: "GURU",
                         mapel: {
-                            create: mapelIds.map((mapelId) => ({ mapelId })),
+                            create: mapelIds.map((mapelId) => ({
+                                mapelId,
+                                tahunAjaranId: lookups.tahunAjaranId!,
+                            })),
                         },
                     },
                 },
