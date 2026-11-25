@@ -4,72 +4,41 @@ import ExamPresent from "@/src/components/siswa/ujian/ExamPresent";
 import ExamToday from "@/src/components/siswa/ujian/ExamToday";
 import ExamifyCard from "@/src/components/siswa/ujian/ExamifyCard";
 import FinishBook from "@/src/components/siswa/ujian/FinishBook";
-import { prisma } from "@/src/lib/prisma";
 import { getSiswaProfile } from "@/src/lib/session";
+import { getUjianBerlangsungSiswa } from "@/src/lib/siswa-ujian";
 import { jalankanTransisiUjianOtomatis } from "@/src/lib/status-ujian";
 
 type RouteProps = {
-    searchParams: Promise<{ error?: string }>;
+    searchParams: Promise<{ error?: string; selesai?: string }>;
 };
-
-function formatJam(value: Date) {
-    return value.toLocaleTimeString("id-ID", {
-        hour: "2-digit",
-        minute: "2-digit",
-    });
-}
 
 export default async function UjianPage({ searchParams }: RouteProps) {
     const profile = await getSiswaProfile();
-    const { error } = await searchParams;
+    const { error, selesai } = await searchParams;
 
     await jalankanTransisiUjianOtomatis();
 
-    const data = profile
-        ? await prisma.bankSoal.findMany({
-              where: {
-                  deletedAt: null,
-                  status: "BERLANGSUNG",
-                  OR: [
-                      { semuaKelas: true },
-                      {
-                          targetKelas: {
-                              some: { kelasId: { in: profile.kelasIds } },
-                          },
-                      },
-                  ],
-              },
-              include: {
-                  mapel: true,
-                  targetKelas: { include: { kelas: true } },
-                  _count: { select: { soal: true } },
-              },
-              orderBy: { selesaiAt: "asc" },
-          })
-        : [];
-
-    const exams = data.map((item) => ({
-        id: item.id,
-        status: "BERLANGSUNG" as const,
-        mapel: item.mapel.nama,
-        judul: item.judul,
-        kelas: item.semuaKelas
-            ? "Semua Kelas"
-            : item.targetKelas.map((target) => target.kelas.kodeKelas).join(", "),
-        timer: `${item.durasiMenit} Menit`,
-        schedule:
-            item.mulaiAt && item.selesaiAt
-                ? `${formatJam(item.mulaiAt)} - ${formatJam(item.selesaiAt)}`
-                : "-",
-        jumlahSoal: item._count.soal,
-    }));
+    const exams = await getUjianBerlangsungSiswa(profile);
 
     return (
         <div>
-            <HeaderUjian />
+            <HeaderUjian
+                nama={profile?.nama ?? "Siswa"}
+                kelas={profile?.kelasNama ?? null}
+            />
             {error === "ujian-tidak-aktif" && (
                 <p className="mb-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">
                     Ujian tidak aktif atau waktu pengerjaan sudah habis.
+                </p>
+            )}
+            {error === "ujian-selesai" && (
+                <p className="mb-4 rounded-lg bg-blue-50 px-4 py-3 text-sm text-blue-700">
+                    Anda telah menyelesaikan ujian ini.
+                </p>
+            )}
+            {selesai === "1" && (
+                <p className="mb-4 rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
+                    Ujian selesai. Terima kasih telah mengerjakan dengan jujur.
                 </p>
             )}
             <div className="flex justify-start sm:justify-end mb-4">
@@ -119,6 +88,7 @@ export default async function UjianPage({ searchParams }: RouteProps) {
                             kelas={exam.kelas}
                             timer={exam.timer}
                             schedule={exam.schedule}
+                            jumlahSoal={exam.jumlahSoal}
                         />
                     ))
                 )}

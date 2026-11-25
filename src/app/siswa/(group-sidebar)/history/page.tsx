@@ -5,9 +5,11 @@ import { CheckCircle, ChartBar } from "lucide-react";
 import ExamHistoryFilter from "@/src/components/siswa/history/ExamHistoryFilter";
 import Link from "next/link";
 import ExamHistoryTable from "@/src/components/siswa/history/TabelResult";
+import { getSiswaProfile } from "@/src/lib/session";
 
+export default async function HistoryPage() {
+    const profile = await getSiswaProfile();
 
-export default function HistoryPage() {
     const exams = [
         {
             id: 1,
@@ -54,7 +56,10 @@ export default function HistoryPage() {
     ];
     return (
         <div>
-            <HeaderHistory />
+            <HeaderHistory
+                nama={profile?.nama ?? "Siswa"}
+                kelas={profile?.kelasNama ?? null}
+            />
             <div className="flex flex-col sm:flex-row w-full gap-4 sm:gap-5 lg:gap-[30px]">
                 <StatisticHistory
                     title="Total Ujian Selesai"

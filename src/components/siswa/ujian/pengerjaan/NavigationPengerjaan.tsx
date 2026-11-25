@@ -1,42 +1,67 @@
-
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import ShowDone from "./ShowDone";
 
-export default function NavigationBottom() {
+type NavigationBottomProps = {
+    index: number;
+    total: number;
+    ditandai: boolean;
+    onSebelumnya: () => void;
+    onBerikutnya: () => void;
+    onTandai: () => void;
+    onSelesai: () => void;
+};
+
+export default function NavigationBottom({
+    index,
+    total,
+    ditandai,
+    onSebelumnya,
+    onBerikutnya,
+    onTandai,
+    onSelesai,
+}: NavigationBottomProps) {
     const [showDone, setShowDone] = useState(false);
-    const router = useRouter();
-
-    const handleDone = () => {
-        console.log("Ujian selesai");
-
-        setShowDone(false);
-
-        // pindah ke halaman ujian
-        router.push("/siswa/ujian");
-    };
 
     return (
         <>
-            <div className="bg-white border-slate-300 border-t px-3 sm:px-[15px] grid grid-cols-3 py-3 sm:py-4 mt-auto gap-2">
-
+            <div className="bg-white border-slate-300 border-t px-3 sm:px-[15px] grid grid-cols-2 sm:grid-cols-4 py-3 sm:py-4 mt-auto gap-2">
                 <button
-                    className="bg-blue-600 text-white w-full sm:w-fit px-3 sm:px-4 py-2 font-semibold rounded-xl text-sm sm:text-base"
+                    type="button"
+                    onClick={onSebelumnya}
+                    disabled={index === 0}
+                    className="rounded-xl bg-blue-600 px-3 py-2 font-semibold text-sm text-white disabled:cursor-not-allowed disabled:opacity-50 sm:px-4 sm:text-base"
                 >
                     Sebelumnya
                 </button>
 
                 <button
-                    className="border border-[#943700] bg-white w-full sm:w-[100px] px-2 sm:px-4 py-2 sm:py-4 rounded-xl mx-auto font-semibold text-[#943700] text-sm sm:text-base"
+                    type="button"
+                    onClick={onTandai}
+                    aria-pressed={ditandai}
+                    className={`rounded-xl border px-2 py-2 font-semibold text-sm sm:px-4 sm:py-4 sm:text-base ${
+                        ditandai
+                            ? "border-amber-700 bg-amber-50 text-amber-800"
+                            : "border-[#943700] bg-white text-[#943700]"
+                    }`}
                 >
-                    Tandai
+                    {ditandai ? "Hapus Tanda" : "Tandai"}
                 </button>
 
                 <button
-                    className="bg-green-600 text-white w-full sm:w-fit px-3 sm:px-4 py-2 font-semibold rounded-xl ml-auto text-sm sm:text-base"
+                    type="button"
+                    onClick={onBerikutnya}
+                    disabled={index >= total - 1}
+                    className="rounded-xl bg-blue-600 px-3 py-2 font-semibold text-sm text-white disabled:cursor-not-allowed disabled:opacity-50 sm:px-4 sm:text-base"
+                >
+                    Berikutnya
+                </button>
+
+                <button
+                    type="button"
                     onClick={() => setShowDone(true)}
+                    className="rounded-xl bg-green-600 px-3 py-2 font-semibold text-sm text-white sm:px-4 sm:text-base"
                 >
                     Selesai
                 </button>
@@ -44,10 +69,12 @@ export default function NavigationBottom() {
 
             <ShowDone
                 isOpen={showDone}
-                onConfirm={handleDone}
+                onConfirm={() => {
+                    setShowDone(false);
+                    onSelesai();
+                }}
                 onCancel={() => setShowDone(false)}
             />
         </>
     );
 }
-

@@ -9,10 +9,13 @@ import StartExam from "@/src/components/siswa/ujian/joinexam/StartExam";
 type JoinExamFormProps = {
     ujianId: string;
     judul: string;
+    deskripsi: string | null;
     mapel: string;
     jadwal: string;
     jumlahSoal: number;
     durasiMenit: number;
+    kelas: string;
+    keterangan: string;
 };
 
 type ResponsJoin = {
@@ -24,10 +27,13 @@ type ResponsJoin = {
 export default function JoinExamForm({
     ujianId,
     judul,
+    deskripsi,
     mapel,
     jadwal,
     jumlahSoal,
     durasiMenit,
+    kelas,
+    keterangan,
 }: JoinExamFormProps) {
     const router = useRouter();
     const [token, setToken] = useState("");
@@ -36,7 +42,14 @@ export default function JoinExamForm({
     const [memproses, setMemproses] = useState(false);
 
     const mulaiUjian = async () => {
-        if (!setuju || !token.trim()) return;
+        if (!setuju || memproses) return;
+
+        const tokenBersih = token.replace(/\s/g, "").toUpperCase();
+
+        if (tokenBersih.length !== 6) {
+            setError("Token harus terdiri dari 6 karakter.");
+            return;
+        }
 
         setMemproses(true);
         setError("");
@@ -45,7 +58,7 @@ export default function JoinExamForm({
             const response = await fetch(`/api/siswa/ujian/${ujianId}/join`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ token }),
+                body: JSON.stringify({ token: tokenBersih }),
             });
             const result = (await response.json()) as ResponsJoin;
 
@@ -71,10 +84,13 @@ export default function JoinExamForm({
             <div className="w-full lg:flex-1">
                 <AlertForm
                     judul={judul}
+                    deskripsi={deskripsi}
                     mapel={mapel}
                     jadwal={jadwal}
                     jumlahSoal={jumlahSoal}
                     durasiMenit={durasiMenit}
+                    kelas={kelas}
+                    keterangan={keterangan}
                     token={token}
                     onTokenChange={(nilai) => {
                         setToken(nilai);
@@ -88,7 +104,9 @@ export default function JoinExamForm({
                     checked={setuju}
                     onCheckedChange={setSetuju}
                     onMulai={mulaiUjian}
-                    disabled={!setuju || !token.trim() || memproses}
+                    disabled={
+                        !setuju || token.replace(/\s/g, "").length !== 6 || memproses
+                    }
                     memproses={memproses}
                 />
                 <CustemerServiceCard />

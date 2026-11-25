@@ -1,7 +1,12 @@
 import Image from "next/image";
 import { GraduationCapIcon } from "lucide-react";
 
-export default function JoinHeader() {
+type Props = {
+    nama: string;
+    kelas: string | null;
+};
+
+export default function JoinHeader({ nama, kelas }: Props) {
     return (
         <header className="flex items-center px-4 sm:px-[20px] py-4 sm:py-[20px] justify-between mb-4 sm:mb-[30px]">
             {/* Bagian kiri */}
@@ -25,11 +30,11 @@ export default function JoinHeader() {
             <div className="flex items-center gap-2 sm:gap-3">
                 <div className="text-right">
                     <p className="text-sm sm:text-[18px] lg:text-[20px] font-semibold text-slate-900">
-                        Dimas Prayoga
+                        {nama}
                     </p>
 
                     <p className="text-xs sm:text-[15px] text-slate-500">
-                        XI RPL 1
+                        {kelas ?? "-"}
                     </p>
                 </div>
 

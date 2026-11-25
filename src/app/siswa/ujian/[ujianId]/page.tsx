@@ -37,9 +37,20 @@ export default async function JoinExam({ params }: RouteContext) {
             id: ujianId,
             deletedAt: null,
             status: "BERLANGSUNG",
+            selesaiAt: { gt: new Date() },
+            OR: [
+                { semuaKelas: true },
+                {
+                    targetKelas: {
+                        some: { kelasId: { in: profile.kelasIds } },
+                    },
+                },
+            ],
         },
         include: {
             mapel: true,
+            tahunAjaran: true,
+            targetKelas: { include: { kelas: true } },
             _count: { select: { soal: true } },
         },
     });
@@ -48,9 +59,35 @@ export default async function JoinExam({ params }: RouteContext) {
         redirect("/siswa/ujian?error=ujian-tidak-aktif");
     }
 
+    const peserta = await prisma.pesertaUjian.findUnique({
+        where: {
+            bankSoalId_siswaId: {
+                bankSoalId: ujian.id,
+                siswaId: profile.siswaId,
+            },
+        },
+        select: { status: true },
+    });
+
+    if (peserta?.status === "SELESAI") {
+        redirect("/siswa/ujian?error=ujian-selesai");
+    }
+
+    const kelasTarget = ujian.semuaKelas
+        ? "Semua Kelas"
+        : ujian.targetKelas.map((item) => item.kelas.kodeKelas).join(", ");
+
+    const keterangan = [
+        ujian.tahunAjaran.nama,
+        ujian.semester === "GANJIL" ? "Semester Ganjil" : "Semester Genap",
+    ].join(" · ");
+
     return (
         <div className="bg-[#F0F1FD] min-h-screen w-full pb-8">
-            <JoinHeader />
+            <JoinHeader
+                nama={profile.nama}
+                kelas={profile.kelasNama}
+            />
 
             <div className="flex flex-col items-center px-4">
                 <div className="text-black">
@@ -65,10 +102,13 @@ export default async function JoinExam({ params }: RouteContext) {
                 <JoinExamForm
                     ujianId={ujian.id}
                     judul={ujian.judul}
+                    deskripsi={ujian.deskripsi}
                     mapel={ujian.mapel.nama}
                     jadwal={formatJadwal(ujian.mulaiAt, ujian.selesaiAt)}
                     jumlahSoal={ujian._count.soal}
                     durasiMenit={ujian.durasiMenit}
+                    kelas={kelasTarget}
+                    keterangan={keterangan}
                 />
             </div>
         </div>

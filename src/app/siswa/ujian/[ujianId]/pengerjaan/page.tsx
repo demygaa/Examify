@@ -3,6 +3,7 @@ import PengerjaanClient from "@/src/components/siswa/ujian/pengerjaan/Pengerjaan
 import { prisma } from "@/src/lib/prisma";
 import { getSiswaProfile } from "@/src/lib/session";
 import { jalankanTransisiUjianOtomatis } from "@/src/lib/status-ujian";
+import type { SoalTampil } from "@/src/lib/ujian-types";
 
 type RouteContext = {
     params: Promise<{ ujianId: string }>;
@@ -29,12 +30,58 @@ export default async function Pengerjaan({ params }: RouteContext) {
                 selesaiAt: { gt: new Date() },
             },
         },
-        select: { id: true },
+        select: { id: true, mulaiAt: true },
     });
 
     if (!peserta) {
         redirect("/siswa/ujian?error=ujian-tidak-aktif");
     }
 
-    return <PengerjaanClient />;
+    const ujian = await prisma.bankSoal.findUnique({
+        where: { id: ujianId },
+        include: {
+            mapel: true,
+            soal: {
+                orderBy: { urutan: "asc" },
+                include: {
+                    opsi: { orderBy: { urutan: "asc" } },
+                    pernyataan: { orderBy: { urutan: "asc" } },
+                },
+            },
+        },
+    });
+
+    if (!ujian || ujian.soal.length === 0) {
+        redirect("/siswa/ujian?error=ujian-tidak-aktif");
+    }
+
+    const soal: SoalTampil[] = ujian.soal.map((item) => ({
+        id: item.id,
+        urutan: item.urutan,
+        tipe: item.tipe,
+        pertanyaan: item.pertanyaan,
+        gambarUrl: item.gambarUrl,
+        bobot: Number(item.bobot),
+        opsi: item.opsi.map((opsi) => ({
+            id: opsi.id,
+            label: opsi.label,
+            teks: opsi.teks,
+            gambarUrl: opsi.gambarUrl,
+        })),
+        pernyataan: item.pernyataan.map((pernyataan) => ({
+            id: pernyataan.id,
+            teks: pernyataan.teks,
+        })),
+    }));
+
+    return (
+        <PengerjaanClient
+            judul={ujian.judul}
+            mapel={ujian.mapel.nama}
+            durasiMenit={ujian.durasiMenit}
+            mulaiAt={peserta.mulaiAt.toISOString()}
+            selesaiAt={ujian.selesaiAt?.toISOString() ?? null}
+            soal={soal}
+        />
+    );
 }

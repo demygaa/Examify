@@ -1,7 +1,11 @@
-import Image from "next/image";
 import { GraduationCapIcon } from "lucide-react";
 
-export default function HeaderUjian() {
+type Props = {
+    nama: string;
+    kelas: string | null;
+};
+
+export default function HeaderUjian({ nama, kelas }: Props) {
     return (
         <header className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-6 lg:mb-[30px] gap-4">
             {/* Bagian kiri */}
@@ -19,11 +23,11 @@ export default function HeaderUjian() {
             <div className="flex items-center gap-3 w-full sm:w-auto">
                 <div className="text-left sm:text-right flex-1 sm:flex-none">
                     <p className="text-base sm:text-[18px] lg:text-[20px] font-semibold text-slate-900">
-                        Dimas Prayoga
+                        {nama}
                     </p>
 
                     <p className="text-sm sm:text-[15px] text-slate-500">
-                        XI RPL 1
+                        {kelas ?? "-"}
                     </p>
                 </div>
 

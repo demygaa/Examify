@@ -1,15 +1,30 @@
 import DashboardHeader from "@/src/components/siswa/dashboard/DashboardHeader";
-import ExamCard from "@/src/components/siswa/dashboard/ExamCard";
 import StatisticCard from "@/src/components/siswa/dashboard/StatisticCard";
 import Link from "next/link";
-import { Sigma, ClipboardCheck } from "lucide-react";
+import { ClipboardCheck } from "lucide-react";
 import AlertCard from "@/src/components/siswa/dashboard/AlertCard";
 import ActivityCard from "@/src/components/siswa/dashboard/ActivityCard";
+import ExamifyCard from "@/src/components/siswa/ujian/ExamifyCard";
+import { getSiswaProfile } from "@/src/lib/session";
+import { getUjianBerlangsungSiswa } from "@/src/lib/siswa-ujian";
+import { jalankanTransisiUjianOtomatis } from "@/src/lib/status-ujian";
 
-export default function SiswaDashboard() {
+export default async function SiswaDashboard() {
+    const profile = await getSiswaProfile();
+
+    await jalankanTransisiUjianOtomatis();
+
+    const exams = await getUjianBerlangsungSiswa(profile, {
+        batas: 2,
+        urutan: "mulai",
+    });
+
     return (
         <div className="text-black">
-            <DashboardHeader />
+            <DashboardHeader
+                nama={profile?.nama ?? "Siswa"}
+                kelas={profile?.kelasNama ?? null}
+            />
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 lg:gap-5">
                 <StatisticCard
@@ -36,7 +51,7 @@ export default function SiswaDashboard() {
                 <div className="flex flex-col w-full lg:w-[75%]">
                     <div className="flex w-full justify-between items-center">
                         <p className="font-bold text-lg lg:text-[20px]">
-                            Daftar Ujian Mendatang
+                            Daftar Ujian Berlangsung
                         </p>
                         <Link
                             href="/siswa/ujian"
@@ -45,39 +60,26 @@ export default function SiswaDashboard() {
                             Lihat Semua
                         </Link>
                     </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-3 sm:gap-4 lg:gap-[30px] mt-4 lg:mt-[20px]">
-                        <ExamCard
-                            id={1}
-                            icon={Sigma}
-                            mapel="Matematika"
-                            title="Aljabar & Algoritma"
-                            schedule="14 Januari"
-                            timer={90}
-                        />
-                        <ExamCard
-                            id={1}
-                            icon={Sigma}
-                            mapel="Matematika"
-                            title="Aljabar & Algoritma"
-                            schedule="14 Januari"
-                            timer={90}
-                        />
-                        <ExamCard
-                            id={1}
-                            icon={Sigma}
-                            mapel="Matematika"
-                            title="Aljabar & Algoritma"
-                            schedule="14 Januari"
-                            timer={90}
-                        />
-                        <ExamCard
-                            id={1}
-                            icon={Sigma}
-                            mapel="Matematika"
-                            title="Aljabar & Algoritma"
-                            schedule="14 Januari"
-                            timer={90}
-                        />
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+                        {exams.length === 0 ? (
+                            <p className="col-span-full mt-4 text-sm text-slate-500 lg:mt-[30px]">
+                                Belum ada ujian yang sedang berlangsung.
+                            </p>
+                        ) : (
+                            exams.map((exam) => (
+                                <ExamifyCard
+                                    key={exam.id}
+                                    id={exam.id}
+                                    status={exam.status}
+                                    mapel={exam.mapel}
+                                    judul={exam.judul}
+                                    kelas={exam.kelas}
+                                    timer={exam.timer}
+                                    schedule={exam.schedule}
+                                    jumlahSoal={exam.jumlahSoal}
+                                />
+                            ))
+                        )}
                     </div>
                     <AlertCard />
                 </div>

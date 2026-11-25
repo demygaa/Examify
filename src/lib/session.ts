@@ -118,7 +118,9 @@ export type SiswaProfile = {
     nama: string;
     status: "AKTIF" | "LULUS" | "PINDAH" | "KELUAR";
     kelasIds: string[];
+    kelasNama: string | null;
     tahunAjaranId: string | null;
+    tahunAjaranNama: string | null;
 };
 
 export async function getSiswaProfile(): Promise<SiswaProfile | null> {
@@ -134,7 +136,7 @@ export async function getSiswaProfile(): Promise<SiswaProfile | null> {
             include: {
                 riwayatKelas: {
                     where: { tahunAjaran: { isActive: true } },
-                    select: { kelasId: true },
+                    include: { kelas: true },
                 },
             },
         }),
@@ -145,6 +147,8 @@ export async function getSiswaProfile(): Promise<SiswaProfile | null> {
         return null;
     }
 
+    const kodeKelas = siswa.riwayatKelas[0]?.kelas.kodeKelas;
+
     return {
         siswaId: siswa.id,
         userId: user.userId,
@@ -153,6 +157,8 @@ export async function getSiswaProfile(): Promise<SiswaProfile | null> {
         nama: siswa.nama,
         status: siswa.status,
         kelasIds: siswa.riwayatKelas.map((item) => item.kelasId),
+        kelasNama: kodeKelas ? kodeKelas.replace(/-/g, " ") : null,
         tahunAjaranId: tahunAjaran?.id ?? null,
+        tahunAjaranNama: tahunAjaran?.nama ?? null,
     };
 }
