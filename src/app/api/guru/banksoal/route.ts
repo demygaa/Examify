@@ -163,6 +163,7 @@ export async function POST(request: Request) {
         });
 
         revalidatePath("/guru/banksoal");
+        revalidatePath("/guru");
 
         return NextResponse.json(
             {

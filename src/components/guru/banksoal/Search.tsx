@@ -7,11 +7,15 @@ import { useGuruSession } from "../GuruSessionProvider";
 type SearchCardPropsFilter = {
     selectedYear?: string;
     onYearChange?: (value: string) => void;
+    q?: string;
+    onQChange?: (value: string) => void;
 };
 
 export default function SearchCard({
     selectedYear,
     onYearChange,
+    q,
+    onQChange,
 }: SearchCardPropsFilter) {
     const profile = useGuruSession();
     const tahunAktif = profile?.tahunAjaran?.nama ?? "";
@@ -19,7 +23,9 @@ export default function SearchCard({
 
     const [yearOpen, setYearOpen] = useState(false);
     const [internalYear, setInternalYear] = useState(tahunAktif);
+    const [internalQ, setInternalQ] = useState("");
     const displayedYear = selectedYear ?? internalYear;
+    const displayedQ = q ?? internalQ;
 
     return (
         <div className="bg-white rounded-xl p-2.5 sm:p-3 flex flex-col sm:flex-row items-center justify-between gap-3 sm:gap-4 shadow-sm w-full">
@@ -34,6 +40,11 @@ export default function SearchCard({
                 <input
                     type="text"
                     placeholder="Cari..."
+                    value={displayedQ}
+                    onChange={(event) => {
+                        setInternalQ(event.target.value);
+                        onQChange?.(event.target.value);
+                    }}
                     className="w-full border border-slate-300 rounded-lg py-1.5 sm:py-2 pl-10 pr-3 outline-none text-black placeholder:text-slate-400 text-sm focus:border-blue-500"
                 />
             </div>

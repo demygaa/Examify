@@ -8,23 +8,16 @@ export type EditingAccount = {
     nama: string;
     role: "ADMIN" | "GURU" | "SISWA";
     nip?: string;
-    nis?: string;
-    kelasId?: string;
+    nisn?: string;
     username?: string;
     mapelIds?: string[];
 };
 
 type AccountFormProps = {
     onClose: () => void;
-    onSuccess?: () => void; // opsional, misal untuk refresh tabel akun
+    onSuccess?: () => void;
     initial?: EditingAccount;
     embedded?: boolean;
-};
-
-type Kelas = {
-    id: string;
-    kelas: string; // kode kelas, contoh X-RPL-1
-    jurusan: string; // nama jurusan (teks)
 };
 
 type Mapel = {
@@ -49,9 +42,6 @@ export default function AccountForm({
     const [role, setRole] = useState(initial?.role ?? "GURU");
     const [loading, setLoading] = useState(false);
 
-    const [kelasData, setKelasData] = useState<Kelas[]>([]);
-    const [selectedJurusan, setSelectedJurusan] = useState("");
-
     const [mapelList, setMapelList] = useState<Mapel[]>([]);
     const [selectedMapelIds, setSelectedMapelIds] = useState<string[]>(
         initial?.mapelIds ?? []
@@ -63,30 +53,11 @@ export default function AccountForm({
     useEffect(() => {
         async function getData() {
             try {
-                const [kelasResponse, mapelResponse] = await Promise.all([
-                    fetch("/api/admin/kelas"),
-                    fetch("/api/admin/mapel"),
-                ]);
+                const response = await fetch("/api/admin/mapel");
+                const result = await response.json();
 
-                const kelasResult = await kelasResponse.json();
-                const mapelResult = await mapelResponse.json();
-
-                if (kelasResult.success) {
-                    setKelasData(kelasResult.data);
-
-                    if (initial?.kelasId) {
-                        const kelas = (kelasResult.data as Kelas[]).find(
-                            (item) => item.id === initial.kelasId
-                        );
-
-                        if (kelas) {
-                            setSelectedJurusan(kelas.jurusan);
-                        }
-                    }
-                }
-
-                if (mapelResult.success) {
-                    setMapelList(mapelResult.data);
+                if (result.success) {
+                    setMapelList(result.data);
                 }
             } catch (error) {
                 console.error("Gagal mengambil data form:", error);
@@ -94,15 +65,7 @@ export default function AccountForm({
         }
 
         getData();
-    }, [initial?.kelasId]);
-
-    // daftar jurusan unik untuk dropdown
-    const jurusanData = [...new Set(kelasData.map((item) => item.jurusan))];
-
-    // kelas yang tampil mengikuti jurusan yang dipilih
-    const filteredKelas = kelasData.filter(
-        (item) => item.jurusan === selectedJurusan
-    );
+    }, []);
 
     function toggleMapel(mapelId: string) {
         setSelectedMapelIds((prev) =>
@@ -124,21 +87,16 @@ export default function AccountForm({
             return;
         }
 
-        // field yang dikirim sesuai yang dibaca API
         const data = {
             nama: text("nama"),
             role,
             password,
 
-            // GURU
             nip: text("nip"),
             mapelIds: selectedMapelIds,
 
-            // SISWA
-            nis: text("nis"),
-            kelas: text("kelas"), // id kelas
+            nisn: text("nisn"),
 
-            // ADMIN
             username: text("username"),
         };
 
@@ -161,7 +119,6 @@ export default function AccountForm({
             const result = await response.json();
 
             if (!response.ok || !result.success) {
-                // tampilkan pesan dari server, misal "NIS/NIP/Username sudah terdaftar"
                 setFailMessage(result.message ?? "Akun gagal disimpan");
                 return;
             }
@@ -183,7 +140,6 @@ export default function AccountForm({
 
             form.reset();
             setPassword("");
-            setSelectedJurusan("");
             setSelectedMapelIds([]);
 
             setTimeout(() => setSuccessMessage(""), 1500);
@@ -246,7 +202,6 @@ export default function AccountForm({
                             setRole(
                                 e.target.value as "ADMIN" | "GURU" | "SISWA"
                             );
-                            setSelectedJurusan("");
                         }}
                     >
                         <option value="GURU">Guru</option>
@@ -311,67 +266,20 @@ export default function AccountForm({
                     </>
                 )}
 
-                {/* ===== SISWA ===== */}
                 {role === "SISWA" && (
-                    <>
-                        <div className="flex gap-2 flex-col">
-                            <label className="font-semibold">NIS</label>
+                    <div className="flex gap-2 flex-col">
+                        <label className="font-semibold">NISN</label>
 
-                            <input
-                                type="text"
-                                name="nis"
-                                required
-                                readOnly={isEdit}
-                                defaultValue={initial?.nis ?? ""}
-                                placeholder="Masukan NIS Siswa"
-                                className={inputClass}
-                            />
-                        </div>
-
-                        <div className="flex gap-3 items-center">
-                            <label className="font-semibold">Jurusan</label>
-
-                            {/* hanya untuk memfilter kelas, tidak dikirim ke API */}
-                            <select
-                                value={selectedJurusan}
-                                onChange={(e) =>
-                                    setSelectedJurusan(e.target.value)
-                                }
-                                required
-                                className={inputClass}
-                            >
-                                <option value="">Pilih Jurusan</option>
-
-                                {jurusanData.map((jurusan) => (
-                                    <option key={jurusan} value={jurusan}>
-                                        {jurusan}
-                                    </option>
-                                ))}
-                            </select>
-                        </div>
-
-                        <div className="flex gap-3 items-center">
-                            <label className="font-semibold">Kelas</label>
-
-                            {/* key mereset pilihan kelas setiap jurusan berganti */}
-                            <select
-                                key={selectedJurusan}
-                                name="kelas"
-                                required
-                                defaultValue={initial?.kelasId ?? ""}
-                                disabled={!selectedJurusan}
-                                className={inputClass}
-                            >
-                                <option value="">Pilih Kelas</option>
-
-                                {filteredKelas.map((item) => (
-                                    <option key={item.id} value={item.id}>
-                                        {item.kelas}
-                                    </option>
-                                ))}
-                            </select>
-                        </div>
-                    </>
+                        <input
+                            type="text"
+                            name="nisn"
+                            required
+                            readOnly={isEdit}
+                            defaultValue={initial?.nisn ?? ""}
+                            placeholder="Masukan NISN Siswa"
+                            className={inputClass}
+                        />
+                    </div>
                 )}
 
                 {/* ===== ADMIN ===== */}

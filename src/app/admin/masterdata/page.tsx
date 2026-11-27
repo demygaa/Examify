@@ -11,13 +11,17 @@ import ClassTableHeader from "@/src/components/admin/masterdata/HeaderTableClass
 import HeaderTableMapel, { MapelStatusFilter } from "@/src/components/admin/masterdata/HeaderTableMapel";
 import TableMapel, { MapelData } from "@/src/components/admin/masterdata/TabelMapel";
 import CreateMapel from "@/src/components/admin/masterdata/CreateMapel";
+import HeaderTableJurusan from "@/src/components/admin/masterdata/HeaderTableJurusan";
+import TableJurusan, { JurusanData } from "@/src/components/admin/masterdata/TableJurusan";
+import CreateJurusan from "@/src/components/admin/masterdata/CreateJurusan";
 
 const PAGE_SIZE = 10;
 
 export default function MasterDataPage() {
-    const [activeTab, setActiveTab] = useState<"kelas" | "mapel">("kelas");
+    const [activeTab, setActiveTab] = useState<"kelas" | "mapel" | "jurusan">("kelas");
     const [showCreateClass, setFormClass] = useState(false);
     const [showCreateMapel, setShowCreateMapel] = useState(false);
+    const [showCreateJurusan, setShowCreateJurusan] = useState(false);
     const [search, setSearch] = useState("");
     const [page, setPage] = useState(1);
     const [statusFilter, setStatusFilter] = useState<MapelStatusFilter>("all");
@@ -25,6 +29,7 @@ export default function MasterDataPage() {
     const [jurusanFilter, setJurusanFilter] = useState("");
     const [editingClass, setEditingClass] = useState<ClassData | null>(null);
     const [editingMapel, setEditingMapel] = useState<MapelData | null>(null);
+    const [editingJurusan, setEditingJurusan] = useState<JurusanData | null>(null);
 
 
     const [classes, setClasses] = useState<ClassData[]>([]);
@@ -34,6 +39,10 @@ export default function MasterDataPage() {
     const [mapelList, setMapelList] = useState<MapelData[]>([]);
     const [loadingMapel, setLoadingMapel] = useState(true);
     const [errorMapel, setErrorMapel] = useState("");
+
+    const [jurusanList, setJurusanList] = useState<JurusanData[]>([]);
+    const [loadingJurusan, setLoadingJurusan] = useState(true);
+    const [errorJurusan, setErrorJurusan] = useState("");
 
     const loadClasses = useCallback(async () => {
         try {
@@ -150,7 +159,66 @@ export default function MasterDataPage() {
         };
     }, [activeTab]);
 
-    
+    const loadJurusan = useCallback(async () => {
+        try {
+            const res = await fetch("/api/admin/jurusan", {
+                cache: "no-store",
+            });
+            const result = await res.json();
+
+            if (!res.ok || !result.success) {
+                setErrorJurusan(result.message ?? "Gagal mengambil data jurusan");
+                return;
+            }
+
+            setErrorJurusan("");
+            setJurusanList(result.data);
+        } catch {
+            setErrorJurusan("Terjadi kesalahan jaringan");
+        } finally {
+            setLoadingJurusan(false);
+        }
+    }, []);
+
+    useEffect(() => {
+        if (activeTab !== "jurusan") return;
+
+        let cancelled = false;
+
+        (async () => {
+            try {
+                const res = await fetch("/api/admin/jurusan", {
+                    cache: "no-store",
+                });
+                const result = await res.json();
+
+                if (cancelled) return;
+
+                if (!res.ok || !result.success) {
+                    setErrorJurusan(
+                        result.message ?? "Gagal mengambil data jurusan"
+                    );
+                    return;
+                }
+
+                setErrorJurusan("");
+                setJurusanList(result.data);
+            } catch {
+                if (!cancelled) {
+                    setErrorJurusan("Terjadi kesalahan jaringan");
+                }
+            } finally {
+                if (!cancelled) {
+                    setLoadingJurusan(false);
+                }
+            }
+        })();
+
+        return () => {
+            cancelled = true;
+        };
+    }, [activeTab]);
+
     const filtered = classes.filter((c) => {
         const matchesSearch = `${c.kodeKelas} ${c.jurusan} ${c.tingkat}`
             .toLowerCase()
@@ -208,7 +276,30 @@ export default function MasterDataPage() {
     const totalMapelAktif = mapelList.filter((m) => m.isActive).length;
     const totalMapelNonaktif = totalMapel - totalMapelAktif;
 
-    function changeTab(tab: "kelas" | "mapel") {
+    const filteredJurusan = jurusanList.filter((item) =>
+        `${item.kode} ${item.nama}`.toLowerCase().includes(search.toLowerCase())
+    );
+
+    const totalPagesJurusan = Math.max(
+        1,
+        Math.ceil(filteredJurusan.length / PAGE_SIZE)
+    );
+    const safePageJurusan = Math.min(page, totalPagesJurusan);
+    const pageJurusan = filteredJurusan.slice(
+        (safePageJurusan - 1) * PAGE_SIZE,
+        safePageJurusan * PAGE_SIZE
+    );
+
+    const totalJurusanData = jurusanList.length;
+    const totalJurusanDipakai = jurusanList.filter(
+        (item) => item.jumlahKelas > 0
+    ).length;
+    const totalKelasJurusan = jurusanList.reduce(
+        (sum, item) => sum + (Number(item.jumlahKelas) || 0),
+        0
+    );
+
+    function changeTab(tab: "kelas" | "mapel" | "jurusan") {
         setActiveTab(tab);
         setSearch("");
         setStatusFilter("all");
@@ -216,7 +307,34 @@ export default function MasterDataPage() {
         setJurusanFilter("");
         setEditingClass(null);
         setEditingMapel(null);
+        setEditingJurusan(null);
         setPage(1);
+    }
+
+    async function refreshJurusan() {
+        await Promise.all([loadJurusan(), loadClasses()]);
+    }
+
+    async function handleDeleteJurusan(item: JurusanData) {
+        if (!window.confirm(`Hapus jurusan ${item.kode}?`)) {
+            return;
+        }
+
+        try {
+            const res = await fetch(`/api/admin/jurusan/${item.id}`, {
+                method: "DELETE",
+            });
+            const result = await res.json();
+
+            if (!res.ok || !result.success) {
+                window.alert(result.message ?? "Gagal menghapus data jurusan");
+                return;
+            }
+
+            await refreshJurusan();
+        } catch {
+            window.alert("Terjadi kesalahan jaringan");
+        }
     }
 
     async function handleDeleteClass(item: ClassData) {
@@ -291,14 +409,21 @@ export default function MasterDataPage() {
                         if (activeTab === "kelas") {
                             setEditingClass(null);
                             setFormClass(true);
-                        } else {
+                        } else if (activeTab === "mapel") {
                             setEditingMapel(null);
                             setShowCreateMapel(true);
+                        } else {
+                            setEditingJurusan(null);
+                            setShowCreateJurusan(true);
                         }
                     }}
                     className="w-fit shrink-0 whitespace-nowrap bg-blue-700 flex text-white font-semibold text-[15px] items-center justify-center rounded-xl px-3 py-2 hover:bg-blue-800 transition"
                 >
-                    {activeTab === "kelas" ? "Tambah Kelas" : "Tambah Mapel"}
+                    {activeTab === "kelas"
+                        ? "Tambah Kelas"
+                        : activeTab === "mapel"
+                          ? "Tambah Mapel"
+                          : "Tambah Jurusan"}
                 </button>
             </div>
 
@@ -322,6 +447,16 @@ export default function MasterDataPage() {
                     }`}
                 >
                     Mata Pelajaran
+                </button>
+                <button
+                    onClick={() => changeTab("jurusan")}
+                    className={`text-[17px] font-medium mb-[10px] ${
+                        activeTab === "jurusan"
+                            ? "border-b-2 border-blue-600 text-blue-600 font-semibold"
+                            : "text-slate-500"
+                    }`}
+                >
+                    Jurusan
                 </button>
             </div>
 
@@ -480,10 +615,86 @@ export default function MasterDataPage() {
                             pageSize={PAGE_SIZE}
                         />
                     </div>
+                 </div>
+             )};
+
+            {activeTab === "jurusan" && (
+                <div className="mt-[20px] gap-[20px]">
+                    <div className="grid grid-cols-1 gap-[12px] sm:grid-cols-3 sm:gap-[20px]">
+                        <StatisticCarDashboardAdmin
+                            title="TOTAL JURUSAN"
+                            icon={BookMarked}
+                            value={String(totalJurusanData)}
+                        />
+                        <StatisticCarDashboardAdmin
+                            title="JURUSAN DIGUNAKAN"
+                            icon={CheckCircle}
+                            value={String(totalJurusanDipakai)}
+                        />
+                        <StatisticCarDashboardAdmin
+                            title="TOTAL KELAS"
+                            icon={Ban}
+                            value={String(totalKelasJurusan)}
+                        />
+                    </div>
+
+                    <div className="min-w-0 overflow-hidden rounded-xl border border-slate-300 bg-white shadow-sm mt-[20px]">
+                        <HeaderTableJurusan
+                            search={search}
+                            onSearchChange={(value) => {
+                                setSearch(value);
+                                setPage(1);
+                            }}
+                            onReset={() => {
+                                setSearch("");
+                                setPage(1);
+                            }}
+                        />
+                        <div className="overflow-x-auto">
+                            {loadingJurusan ? (
+                                <p className="px-3 py-8 text-center text-sm text-slate-500">
+                                    Memuat data...
+                                </p>
+                            ) : errorJurusan ? (
+                                <div className="px-3 py-8 text-center">
+                                    <p className="text-sm text-red-600">
+                                        {errorJurusan}
+                                    </p>
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setLoadingJurusan(true);
+                                            loadJurusan();
+                                        }}
+                                        className="mt-2 text-sm font-medium text-blue-700"
+                                    >
+                                        Coba lagi
+                                    </button>
+                                </div>
+                            ) : (
+                                <TableJurusan
+                                    data={pageJurusan}
+                                    onEdit={(item) => {
+                                        setEditingJurusan(item);
+                                        setShowCreateJurusan(true);
+                                    }}
+                                    onDelete={handleDeleteJurusan}
+                                />
+                            )}
+                        </div>
+                        <ClassPagination
+                            currentPage={safePageJurusan}
+                            totalPages={totalPagesJurusan}
+                            onPageChange={setPage}
+                            totalItems={filteredJurusan.length}
+                            pageSize={PAGE_SIZE}
+                        />
+                    </div>
                 </div>
-            )};
+            )}
 
             {showCreateClass && (
+
                 <CreateClass
                     key={editingClass?.id ?? "create"}
                     initial={editingClass ?? undefined}
@@ -504,6 +715,18 @@ export default function MasterDataPage() {
                         setEditingMapel(null);
                     }}
                     onCreated={loadMapel}
+                />
+            )}
+
+            {showCreateJurusan && (
+                <CreateJurusan
+                    key={editingJurusan?.id ?? "create"}
+                    initial={editingJurusan ?? undefined}
+                    onClose={() => {
+                        setShowCreateJurusan(false);
+                        setEditingJurusan(null);
+                    }}
+                    onCreated={refreshJurusan}
                 />
             )}
         </div>

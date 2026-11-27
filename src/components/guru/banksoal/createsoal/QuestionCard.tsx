@@ -35,6 +35,10 @@ export default function QuestionCard({
                     <span className="text-xs text-slate-500">
                         {TIPE_SOAL_LABEL[tipe]}
                     </span>
+
+                    <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-blue-700">
+                        Bobot {soal.bobot}
+                    </span>
                 </div>
 
                 <div className="flex items-center gap-1">

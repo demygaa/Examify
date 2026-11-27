@@ -8,7 +8,7 @@ export type Account = {
     username: string;
     role: "Student" | "Teacher" | "Administrator";
     identifier: string;
-    kelas: string;
+    kelas: string | null;
     status: "Active" | "Inactive";
     login: string;
     createdAt: string;
@@ -30,7 +30,7 @@ export default function AccountTable({ data, onChanged }: Props) {
                         <th>Account</th>
                         <th>Role</th>
                         <th>Identifier</th>
-                        <th>Class</th>
+                        <th>Kelas</th>
                         <th>Status</th>
                         <th>Last Login</th>
                         <th>Action</th>
@@ -81,7 +81,15 @@ export default function AccountTable({ data, onChanged }: Props) {
 
                             <td>{account.identifier}</td>
 
-                            <td>{account.kelas}</td>
+                            <td>
+                                {account.kelas ? (
+                                    account.kelas
+                                ) : (
+                                    <span className="rounded bg-amber-100 px-2 py-1 text-[9px] text-amber-700">
+                                        Belum punya kelas
+                                    </span>
+                                )}
+                            </td>
 
                             <td>
                                 <span

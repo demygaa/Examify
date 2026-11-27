@@ -12,11 +12,33 @@ const adapter = new PrismaMariaDb({
 
 const globalForPrisma = globalThis as unknown as {
   prisma: PrismaClient | undefined;
+  prismaSchemaVersion: string | undefined;
 };
 
-export const prisma =
-  globalForPrisma.prisma ?? new PrismaClient({ adapter });
+const skemaVersi = "20261127113636_add_pengumuman";
+const modelBaru = [
+  "jawabanSiswa",
+  "jawabanOpsi",
+  "jawabanPernyataan",
+  "logPelanggaran",
+  "pengumuman",
+];
+
+const prismaValid = (client?: PrismaClient, versi?: string) =>
+  Boolean(
+    client &&
+      versi === skemaVersi &&
+      modelBaru.every((model) => model in client)
+  );
+
+export const prisma = prismaValid(
+  globalForPrisma.prisma,
+  globalForPrisma.prismaSchemaVersion
+)
+  ? (globalForPrisma.prisma as PrismaClient)
+  : new PrismaClient({ adapter });
 
 if (process.env.NODE_ENV !== "production") {
   globalForPrisma.prisma = prisma;
+  globalForPrisma.prismaSchemaVersion = skemaVersi;
 }

@@ -1,7 +1,7 @@
 import { type LucideIcon } from "lucide-react";
 type StatisticHistoryProps = {
     title: string,
-    value: string,
+    value: string | number,
     icon: LucideIcon
     className?: string
 }

@@ -140,6 +140,7 @@ model Karyawan {
   waliKelas     WaliKelas[]
   bankSoal      BankSoal[]
   aktivitasLogs AktivitasLog[]
+  pengumuman    Pengumuman[]
 }
 
 model MataPelajaran {
@@ -320,6 +321,7 @@ model BankSoal {
   soal        Soal[]
   targetKelas BankSoalKelas[] @relation("BankSoalTargetKelas")
   peserta     PesertaUjian[]
+  pengumuman  Pengumuman[]
 
   @@index([pembuatId, status])
   @@index([mapelId])
@@ -353,9 +355,10 @@ model Soal {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  bankSoal   BankSoal         @relation(fields: [bankSoalId], references: [id], onDelete: Cascade)
-  opsi       OpsiSoal[]
-  pernyataan PernyataanSoal[]
+  bankSoal     BankSoal         @relation(fields: [bankSoalId], references: [id], onDelete: Cascade)
+  opsi         OpsiSoal[]
+  pernyataan   PernyataanSoal[]
+  jawabanSiswa JawabanSiswa[]
 
   @@index([bankSoalId, urutan])
 }
@@ -369,7 +372,8 @@ model OpsiSoal {
   gambarUrl String? @db.VarChar(500)
   isBenar   Boolean @default(false)
 
-  soal Soal @relation(fields: [soalId], references: [id], onDelete: Cascade)
+  soal        Soal          @relation(fields: [soalId], references: [id], onDelete: Cascade)
+  jawabanOpsi JawabanOpsi[]
 
   @@unique([soalId, urutan])
 }
@@ -383,24 +387,29 @@ model PernyataanSoal {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  soal Soal @relation(fields: [soalId], references: [id], onDelete: Cascade)
+  soal              Soal                @relation(fields: [soalId], references: [id], onDelete: Cascade)
+  jawabanPernyataan JawabanPernyataan[]
 
   @@unique([soalId, urutan])
   @@index([soalId])
 }
 
 model PesertaUjian {
-  id         String        @id @default(cuid())
-  bankSoalId String
-  siswaId    String
-  status     StatusPeserta @default(MENGERJAKAN)
-  mulaiAt    DateTime      @default(now()) // saat siswa join
-  selesaiAt  DateTime?
-  createdAt  DateTime      @default(now())
-  updatedAt  DateTime      @updatedAt
+  id              String         @id @default(cuid())
+  bankSoalId      String
+  siswaId         String
+  status          StatusPeserta  @default(MENGERJAKAN)
+  mulaiAt         DateTime       @default(now()) // saat siswa join
+  selesaiAt       DateTime?
+  terakhirAktifAt DateTime?
+  alasanSelesai   AlasanSelesai?
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
 
-  bankSoal BankSoal @relation(fields: [bankSoalId], references: [id], onDelete: Cascade)
-  siswa    Siswa    @relation(fields: [siswaId], references: [id])
+  bankSoal       BankSoal         @relation(fields: [bankSoalId], references: [id], onDelete: Cascade)
+  siswa          Siswa            @relation(fields: [siswaId], references: [id])
+  jawabanSiswa   JawabanSiswa[]
+  logPelanggaran LogPelanggaran[]
 
   @@unique([bankSoalId, siswaId])
   @@index([siswaId])
@@ -417,4 +426,75 @@ model AktivitasLog {
 
   @@index([userId])
   @@index([createdAt])
+}
+
+model JawabanSiswa {
+  id             String        @id @default(cuid())
+  pesertaUjianId String
+  soalId         String
+  teksJawaban    String?       @db.Text // hanya ESAI
+  ragu           Boolean       @default(false) // ditandai ragu-ragu
+  skor           Decimal?      @db.Decimal(6, 2) // nilai yang dipakai (final)
+  statusKoreksi  StatusKoreksi @default(BELUM)
+  skorAi         Decimal?      @db.Decimal(6, 2) // saran nilai AI (ESAI)
+  umpanBalikAi   String?       @db.Text // alasan penilaian AI
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  pesertaUjian PesertaUjian        @relation(fields: [pesertaUjianId], references: [id], onDelete: Cascade)
+  soal         Soal                @relation(fields: [soalId], references: [id], onDelete: Restrict)
+  opsi         JawabanOpsi[]
+  pernyataan   JawabanPernyataan[]
+
+  @@unique([pesertaUjianId, soalId])
+  @@index([soalId])
+  @@index([statusKoreksi])
+}
+
+model JawabanOpsi {
+  jawabanSiswaId String
+  opsiId         String
+
+  jawabanSiswa JawabanSiswa @relation(fields: [jawabanSiswaId], references: [id], onDelete: Cascade)
+  opsi         OpsiSoal     @relation(fields: [opsiId], references: [id], onDelete: Restrict)
+
+  @@id([jawabanSiswaId, opsiId])
+  @@index([opsiId])
+}
+
+model JawabanPernyataan {
+  jawabanSiswaId String
+  pernyataanId   String
+  jawaban        Boolean // pilihan siswa: true = Benar, false = Salah
+
+  jawabanSiswa JawabanSiswa   @relation(fields: [jawabanSiswaId], references: [id], onDelete: Cascade)
+  pernyataan   PernyataanSoal @relation(fields: [pernyataanId], references: [id], onDelete: Restrict)
+
+  @@id([jawabanSiswaId, pernyataanId])
+  @@index([pernyataanId])
+}
+
+model LogPelanggaran {
+  id             String           @id @default(cuid())
+  pesertaUjianId String
+  jenis          JenisPelanggaran
+  keterangan     String?          @db.VarChar(255)
+  createdAt      DateTime         @default(now())
+
+  pesertaUjian PesertaUjian @relation(fields: [pesertaUjianId], references: [id], onDelete: Cascade)
+
+  @@index([pesertaUjianId, createdAt])
+}
+
+model Pengumuman {
+  id         String   @id @default(cuid())
+  isi        String   @db.Text
+  bankSoalId String
+  pembuatId  String
+  createdAt  DateTime @default(now())
+
+  bankSoal BankSoal  @relation(fields: [bankSoalId], references: [id], onDelete: Cascade)
+  pembuat  Karyawan @relation(fields: [pembuatId], references: [id])
+
+  @@index([bankSoalId, createdAt])
 }

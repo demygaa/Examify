@@ -59,3 +59,32 @@ export function formatUptime(seconds: number): string {
 
     return `${minutes} menit`;
 }
+
+const SATUAN_WAKTU: [Intl.RelativeTimeFormatUnit, number][] = [
+    ["year", 31536000],
+    ["month", 2592000],
+    ["week", 604800],
+    ["day", 86400],
+    ["hour", 3600],
+    ["minute", 60],
+];
+
+export function formatWaktuRelatif(
+    value: string | Date,
+    sekarang: Date = new Date()
+): string {
+    const tanggal = typeof value === "string" ? new Date(value) : value;
+
+    if (Number.isNaN(tanggal.getTime())) return "-";
+
+    const detik = Math.round((tanggal.getTime() - sekarang.getTime()) / 1000);
+    const formatter = new Intl.RelativeTimeFormat("id-ID", { numeric: "auto" });
+
+    for (const [satuan, jumlahDetik] of SATUAN_WAKTU) {
+        if (Math.abs(detik) >= jumlahDetik) {
+            return formatter.format(Math.round(detik / jumlahDetik), satuan);
+        }
+    }
+
+    return formatter.format(0, "minute");
+}

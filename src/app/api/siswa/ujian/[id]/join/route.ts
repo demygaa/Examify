@@ -113,15 +113,22 @@ export async function POST(request: Request, { params }: RouteContext) {
                 siswaId: profile.siswaId,
                 status: "MENGERJAKAN",
                 mulaiAt: sekarang,
+                terakhirAktifAt: sekarang,
             },
             update: {
                 status: "MENGERJAKAN",
                 mulaiAt: sekarang,
                 selesaiAt: null,
+                terakhirAktifAt: sekarang,
+                alasanSelesai: null,
             },
         });
 
         revalidatePath(`/siswa/ujian/${id}/pengerjaan`);
+        revalidatePath("/siswa");
+        revalidatePath("/siswa/ujian");
+        revalidatePath("/siswa/history/notdone");
+        revalidatePath("/guru");
 
         return NextResponse.json({
             success: true,

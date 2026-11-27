@@ -1,0 +1,3 @@
+-- AlterTable
+ALTER TABLE `pesertaujian` ADD COLUMN `alasanSelesai` ENUM('SUBMIT_SISWA', 'WAKTU_HABIS', 'DITUTUP_GURU', 'LANGGAR_ATURAN') NULL,
+    ADD COLUMN `terakhirAktifAt` DATETIME(3) NULL;

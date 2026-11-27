@@ -38,7 +38,7 @@ export default function AccountTableHeader({
                     onChange={(e) =>
                         onSearchChange(e.target.value)
                     }
-                    placeholder="Search by name, username, NIS, NIP..."
+                    placeholder="Cari nama, username, NISN, NIP..."
                     className="h-7 w-full rounded border border-slate-300 pl-8 pr-3 text-xs outline-none focus:border-blue-500"
                 />
             </div>
@@ -64,7 +64,7 @@ export default function AccountTableHeader({
                 aria-label="Filter kelas"
                 className="h-7 min-w-[90px] rounded border border-slate-300 px-2 text-xs outline-none focus:border-blue-500"
             >
-                <option value="all">All Classes</option>
+                <option value="all">Semua Kelas</option>
                 {classOptions.map((kelas) => (
                     <option key={kelas} value={kelas}>
                         {kelas}

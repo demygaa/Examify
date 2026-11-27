@@ -1,6 +1,4 @@
 import { Clock } from "lucide-react";
-import { CalendarDays, RefreshCcw } from "lucide-react";
-import React from "react";
 
 type ExamTodayProps = {
     jumlah: number,

@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import PengerjaanClient from "@/src/components/siswa/ujian/pengerjaan/PengerjaanClient";
 import { prisma } from "@/src/lib/prisma";
 import { getSiswaProfile } from "@/src/lib/session";
+import { jawabanAwalDariDb } from "@/src/lib/jawaban-siswa";
 import { jalankanTransisiUjianOtomatis } from "@/src/lib/status-ujian";
 import type { SoalTampil } from "@/src/lib/ujian-types";
 
@@ -74,14 +75,33 @@ export default async function Pengerjaan({ params }: RouteContext) {
         })),
     }));
 
+    const jawabanTersimpan = await prisma.jawabanSiswa.findMany({
+        where: { pesertaUjianId: peserta.id },
+        select: {
+            soalId: true,
+            teksJawaban: true,
+            ragu: true,
+            opsi: { select: { opsiId: true } },
+            pernyataan: { select: { pernyataanId: true, jawaban: true } },
+        },
+    });
+
+    const { jawaban: jawabanAwal, ragu: raguAwal } = jawabanAwalDariDb(
+        soal,
+        jawabanTersimpan
+    );
+
     return (
         <PengerjaanClient
+            ujianId={ujianId}
             judul={ujian.judul}
             mapel={ujian.mapel.nama}
             durasiMenit={ujian.durasiMenit}
             mulaiAt={peserta.mulaiAt.toISOString()}
             selesaiAt={ujian.selesaiAt?.toISOString() ?? null}
             soal={soal}
+            jawabanAwal={jawabanAwal}
+            raguAwal={raguAwal}
         />
     );
 }

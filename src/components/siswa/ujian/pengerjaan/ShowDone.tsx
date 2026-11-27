@@ -3,14 +3,16 @@
 
 type ShowDoneProps = {
     isOpen: boolean;
-    onConfirm: () => void;
+    onConfirm: () => void | Promise<void>;
     onCancel: () => void;
+    loading?: boolean;
 };
 
 export default function ShowDone({
     isOpen,
     onConfirm,
     onCancel,
+    loading = false,
 }: ShowDoneProps) {
     if (!isOpen) return null;
 
@@ -39,16 +41,18 @@ export default function ShowDone({
                 <div className="mt-6 flex gap-3">
                     <button
                         onClick={onCancel}
-                        className="flex-1 rounded-xl border border-slate-200 px-4 py-3 font-semibold text-slate-600 transition hover:bg-slate-50"
+                        disabled={loading}
+                        className="flex-1 rounded-xl border border-slate-200 px-4 py-3 font-semibold text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
                     >
                         Kembali
                     </button>
 
                     <button
-                        onClick={onConfirm}
-                        className="flex-1 rounded-xl bg-orange-600 px-4 py-3 font-semibold text-white transition hover:bg-orange-700"
+                        onClick={() => void onConfirm()}
+                        disabled={loading}
+                        className="flex-1 rounded-xl bg-orange-600 px-4 py-3 font-semibold text-white transition hover:bg-orange-700 disabled:cursor-not-allowed disabled:opacity-60"
                     >
-                        Ya, Selesaikan
+                        {loading ? "Memproses..." : "Ya, Selesaikan"}
                     </button>
                 </div>
             </div>

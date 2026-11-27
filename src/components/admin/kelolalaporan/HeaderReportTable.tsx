@@ -31,7 +31,7 @@ export default function HeaderReportTable({
                     onChange={(e) =>
                         onSearchChange(e.target.value)
                     }
-                    placeholder="Search by name, NIS, NIP..."
+                    placeholder="Cari nama, NISN, NIP..."
                     className="h-8 w-full rounded border border-slate-300 pl-8 pr-3 text-[15px] outline-none focus:border-blue-500"
                 />
             </div>

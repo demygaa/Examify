@@ -8,7 +8,7 @@ import {
 import Link from "next/link";
 
 type CardMonitorProps = {
-    id: number
+    id: string
     mapel: string;
     judul: string;
     kelas: string;

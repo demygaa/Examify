@@ -1,6 +1,11 @@
+import { Prisma } from "@/src/generated/prisma/client";
+import type { StatusBankSoal } from "@/src/generated/prisma/client";
 import { prisma } from "@/src/lib/prisma";
 import type { SiswaProfile } from "@/src/lib/session";
-import type { StatusUjianLabel } from "@/src/lib/ujian-types";
+import {
+    STATUS_UJIAN_TAMPIL,
+    type StatusUjianLabel,
+} from "@/src/lib/ujian-types";
 
 export type UjianSiswaKartu = {
     id: string;
@@ -13,6 +18,29 @@ export type UjianSiswaKartu = {
     jumlahSoal: number;
 };
 
+export type StatusFilterUjianSiswa = "all" | "ongoing" | "upcoming";
+
+type OpsiUjianSiswa = {
+    batas?: number;
+    status?: StatusFilterUjianSiswa;
+    urutan?: "selesai" | "mulai";
+};
+
+export function filterUjianUntukSiswa(
+    profile: SiswaProfile
+): Prisma.BankSoalWhereInput {
+    return {
+        OR: [
+            { semuaKelas: true },
+            {
+                targetKelas: {
+                    some: { kelasId: { in: profile.kelasIds } },
+                },
+            },
+        ],
+    };
+}
+
 function formatJam(value: Date) {
     return value.toLocaleTimeString("id-ID", {
         hour: "2-digit",
@@ -20,40 +48,45 @@ function formatJam(value: Date) {
     });
 }
 
-export async function getUjianBerlangsungSiswa(
+export async function getUjianSiswa(
     profile: SiswaProfile | null,
-    options?: { batas?: number; urutan?: "selesai" | "mulai" }
+    options?: OpsiUjianSiswa
 ): Promise<UjianSiswaKartu[]> {
-    if (!profile) {
-        return [];
-    }
+    if (!profile) return [];
+
+    const sekarang = new Date();
+    const statusFilter = options?.status ?? "all";
+    const where: Prisma.BankSoalWhereInput = {
+        deletedAt: null,
+        selesaiAt: { gt: sekarang },
+        ...filterUjianUntukSiswa(profile),
+        ...(statusFilter === "ongoing"
+            ? { status: "BERLANGSUNG" }
+            : statusFilter === "upcoming"
+              ? { status: "SIAP", mulaiAt: { gt: sekarang } }
+              : {
+                    status: {
+                        in: STATUS_UJIAN_TAMPIL as StatusBankSoal[],
+                    },
+                }),
+    };
 
     const data = await prisma.bankSoal.findMany({
-        where: {
-            deletedAt: null,
-            status: "BERLANGSUNG",
-            selesaiAt: { gt: new Date() },
-            OR: [
-                { semuaKelas: true },
-                {
-                    targetKelas: {
-                        some: { kelasId: { in: profile.kelasIds } },
-                    },
-                },
-            ],
-        },
+        where,
         include: {
             mapel: true,
             targetKelas: { include: { kelas: true } },
             _count: { select: { soal: true } },
         },
-        orderBy: { selesaiAt: "asc" },
+        orderBy:
+            statusFilter === "upcoming"
+                ? { mulaiAt: "asc" }
+                : { selesaiAt: "asc" },
     });
 
-    const sekarang = Date.now();
     const jarakMulai = (item: (typeof data)[number]) =>
         item.mulaiAt
-            ? Math.abs(item.mulaiAt.getTime() - sekarang)
+            ? Math.abs(item.mulaiAt.getTime() - sekarang.getTime())
             : Number.MAX_SAFE_INTEGER;
 
     const dataDiurutkan =
@@ -84,7 +117,7 @@ export async function getUjianBerlangsungSiswa(
         id: item.id,
         status: (selesaiIds.has(item.id)
             ? "SELESAI"
-            : "BERLANGSUNG") as StatusUjianLabel,
+            : item.status) as StatusUjianLabel,
         mapel: item.mapel.nama,
         judul: item.judul,
         kelas: item.semuaKelas
@@ -97,4 +130,11 @@ export async function getUjianBerlangsungSiswa(
                 : "-",
         jumlahSoal: item._count.soal,
     }));
+}
+
+export async function getUjianBerlangsungSiswa(
+    profile: SiswaProfile | null,
+    options?: Omit<OpsiUjianSiswa, "status">
+): Promise<UjianSiswaKartu[]> {
+    return getUjianSiswa(profile, { ...options, status: "ongoing" });
 }

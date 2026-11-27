@@ -4,6 +4,7 @@ import { useState } from "react";
 import { SlidersHorizontal, ChevronDown } from "lucide-react";
 
 type ExamHistoryFilterProps = {
+    mapelOptions: string[];
     selectedMapel: string;
     selectedSort: string;
     onMapelChange: (value: string) => void;
@@ -11,6 +12,7 @@ type ExamHistoryFilterProps = {
 };
 
 export default function ExamHistoryFilter({
+    mapelOptions,
     selectedMapel,
     selectedSort,
     onMapelChange,
@@ -20,12 +22,7 @@ export default function ExamHistoryFilter({
     const [mapelOpen, setMapelOpen] = useState(false);
     const [sortOpen, setSortOpen] = useState(false);
 
-    const mapelOptions = [
-        "Semua Subjek",
-        "Matematika",
-        "Bahasa Indonesia",
-        "Sains",
-    ];
+    const daftarMapel = ["Semua Subjek", ...mapelOptions];
 
     const sortOptions = [
         "Terbaru",
@@ -58,7 +55,7 @@ export default function ExamHistoryFilter({
                 {mapelOpen && (
                     <div className="absolute left-0 top-full z-50 mt-2 w-48 rounded-lg border border-slate-200 bg-white p-1 shadow-lg">
 
-                        {mapelOptions.map((mapel) => (
+                        {daftarMapel.map((mapel) => (
                             <button
                                 key={mapel}
                                 onClick={() => {

@@ -8,7 +8,7 @@ type RouteContext = {
     params: Promise<{ id: string }>;
 };
 
-export async function POST(_request: Request, { params }: RouteContext) {
+export async function POST(request: Request, { params }: RouteContext) {
     try {
         const profile = await getGuruProfile();
 
@@ -20,6 +20,21 @@ export async function POST(_request: Request, { params }: RouteContext) {
         }
 
         await jalankanTransisiUjianOtomatis(profile.karyawanId);
+
+        const body = (await request.json().catch(() => ({}))) as {
+            alasan?: "DITUTUP_GURU" | "LANGGAR_ATURAN";
+        };
+
+        if (
+            body.alasan !== undefined &&
+            body.alasan !== "DITUTUP_GURU" &&
+            body.alasan !== "LANGGAR_ATURAN"
+        ) {
+            return NextResponse.json(
+                { success: false, message: "Alasan penghentian tidak valid" },
+                { status: 400 }
+            );
+        }
 
         const { id } = await params;
         const bankSoal = await prisma.bankSoal.findFirst({
@@ -61,6 +76,7 @@ export async function POST(_request: Request, { params }: RouteContext) {
                 data: {
                     status: "SELESAI",
                     selesaiAt: sekarang,
+                    alasanSelesai: body.alasan ?? "DITUTUP_GURU",
                 },
             });
 
@@ -73,6 +89,14 @@ export async function POST(_request: Request, { params }: RouteContext) {
         });
 
         revalidatePath("/guru/ujian");
+        revalidatePath("/guru");
+        revalidatePath("/guru/history");
+        revalidatePath("/siswa");
+        revalidatePath("/siswa/ujian");
+        revalidatePath("/siswa/history/notdone");
+        revalidatePath("/guru/history/detailhasil/[ujianId]", "page");
+        revalidatePath("/guru/monitoring");
+        revalidatePath(`/guru/monitoring/${id}`);
 
         return NextResponse.json({
             success: true,

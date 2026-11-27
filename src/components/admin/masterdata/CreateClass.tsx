@@ -4,11 +4,10 @@ import { X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { ClassData } from "@/src/components/admin/masterdata/TableClass";
 
-type Guru = {
+type Jurusan = {
     id: string;
+    kode: string;
     nama: string;
-    nip: string | null;
-    waliKelas: { id: string; kelasId: string; kodeKelas: string } | null;
 };
 
 type CreateClassProps = {
@@ -17,16 +16,19 @@ type CreateClassProps = {
     initial?: ClassData;
 };
 
-export default function CreateClass(
-    { onClose, onCreated, initial }: CreateClassProps
-) {
+export default function CreateClass({
+    onClose,
+    onCreated,
+    initial,
+}: CreateClassProps) {
     const [successMessage, setSuccessMessage] = useState("");
     const [failMessage, setFailMessage] = useState("");
     const [loading, setLoading] = useState(false);
-    const [guruList, setGuruList] = useState<Guru[]>([]);
-    const [waliKelasId, setWaliKelasId] = useState(
-        initial?.waliKelasId ?? ""
-    );
+    const [jurusanList, setJurusanList] = useState<Jurusan[]>([]);
+    const [existingKode, setExistingKode] = useState<string[]>([]);
+    const [tingkat, setTingkat] = useState(initial?.tingkat ?? "X");
+    const [jurusanId, setJurusanId] = useState(initial?.jurusanId ?? "");
+    const [kodeKelas, setKodeKelas] = useState(initial?.kodeKelas ?? "");
 
     const isEdit = Boolean(initial);
 
@@ -34,46 +36,78 @@ export default function CreateClass(
         "px-2 py-1 rounded-xl border border-slate-300 focus:outline-none focus:border-blue-400";
 
     useEffect(() => {
-        async function getGuru() {
+        async function getData() {
             try {
-                const response = await fetch("/api/admin/guru");
-                const result = await response.json();
+                const [jurusanResponse, kelasResponse] = await Promise.all([
+                    fetch("/api/admin/jurusan"),
+                    fetch("/api/admin/kelas"),
+                ]);
 
-                if (result.success) {
-                    setGuruList(result.data);
+                const jurusanResult = await jurusanResponse.json();
+                const kelasResult = await kelasResponse.json();
+
+                if (jurusanResult.success) {
+                    setJurusanList(jurusanResult.data);
                 }
-            } catch (error) {
-                console.error("Gagal mengambil data guru:", error);
+
+                if (kelasResult.success) {
+                    setExistingKode(
+                        (kelasResult.data as ClassData[])
+                            .filter((item) => item.id !== initial?.id)
+                            .map((item) => item.kodeKelas)
+                    );
+                }
+            } catch {
+                setFailMessage("Gagal mengambil data jurusan");
             }
         }
 
-        getGuru();
-    }, []);
+        getData();
+    }, [initial?.id]);
 
-    const guruOptions = guruList.filter((guru) => {
-        if (!guru.waliKelas) return true;
-        if (initial?.id && guru.waliKelas.kelasId === initial.id) return true;
+    function suggestKodeKelas(nextTingkat: string, nextJurusanId: string) {
+        const jurusan = jurusanList.find((item) => item.id === nextJurusanId);
 
-        return guru.id === waliKelasId;
-    });
+        if (!jurusan) {
+            return "";
+        }
 
-    async function handleSubmit(
-        e: React.FormEvent<HTMLFormElement>
-    ) {
+        const prefix = `${nextTingkat}-${jurusan.kode}`;
+        let nomor = 1;
+
+        while (existingKode.includes(`${prefix}-${nomor}`)) {
+            nomor += 1;
+        }
+
+        return `${prefix}-${nomor}`;
+    }
+
+    function handleTingkatChange(value: string) {
+        setTingkat(value);
+        setKodeKelas(suggestKodeKelas(value, jurusanId));
+    }
+
+    function handleJurusanChange(value: string) {
+        setJurusanId(value);
+        setKodeKelas(suggestKodeKelas(tingkat, value));
+    }
+
+    async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
         e.preventDefault();
         setLoading(true);
         setSuccessMessage("");
         setFailMessage("");
 
-        const form = e.currentTarget;
-        const formData = new FormData(form);
+        if (!tingkat || !jurusanId || !kodeKelas.trim()) {
+            setFailMessage("Tingkat, jurusan, dan kode kelas wajib diisi");
+            setLoading(false);
+            return;
+        }
 
         const data = {
-            kelas: formData.get("kelas"),
-            kode_kelas: String(formData.get("kode_kelas")).toUpperCase(),
-            jurusan: String(formData.get("jurusan")).toUpperCase(),
-            kodejur: String(formData.get("kodejur")).toUpperCase(),
-            waliKelasId: waliKelasId || null,
+            tingkat,
+            jurusanId,
+            kodeKelas: kodeKelas.trim().toUpperCase(),
         };
 
         try {
@@ -92,7 +126,7 @@ export default function CreateClass(
 
             const result = await response.json();
 
-            if (!response.ok) {
+            if (!response.ok || !result.success) {
                 throw new Error(result.message || "Gagal menyimpan data");
             }
 
@@ -111,20 +145,19 @@ export default function CreateClass(
                 return;
             }
 
-            form.reset();
-            setWaliKelasId("");
+            setTingkat("X");
+            setJurusanId("");
+            setKodeKelas("");
 
             setTimeout(() => {
                 setSuccessMessage("");
             }, 1500);
-
         } catch (error) {
             setFailMessage((error as Error).message);
         } finally {
             setLoading(false);
         }
     }
-
 
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
@@ -157,12 +190,12 @@ export default function CreateClass(
                 )}
 
                 <div className="flex gap-2 flex-col">
-                    <label className="font-semibold">Kelas</label>
+                    <label className="font-semibold">Tingkat</label>
 
                     <select
-                        name="kelas"
+                        value={tingkat}
+                        onChange={(e) => handleTingkatChange(e.target.value)}
                         required
-                        defaultValue={initial?.tingkat ?? "X"}
                         className={inputClass}
                     >
                         <option value="X">X</option>
@@ -172,58 +205,36 @@ export default function CreateClass(
                 </div>
 
                 <div className="flex gap-2 flex-col">
+                    <label className="font-semibold">Jurusan</label>
+
+                    <select
+                        value={jurusanId}
+                        onChange={(e) => handleJurusanChange(e.target.value)}
+                        required
+                        className={inputClass}
+                    >
+                        <option value="">Pilih Jurusan</option>
+                        {jurusanList.map((jurusan) => (
+                            <option key={jurusan.id} value={jurusan.id}>
+                                {jurusan.kode} - {jurusan.nama}
+                            </option>
+                        ))}
+                    </select>
+                </div>
+
+                <div className="flex gap-2 flex-col">
                     <label className="font-semibold">Kode Kelas</label>
 
                     <input
                         type="text"
-                        name="kode_kelas"
-                        defaultValue={initial?.kodeKelas ?? ""}
-                        placeholder="KODE WAJIB KAPITAL"
+                        value={kodeKelas}
+                        onChange={(e) =>
+                            setKodeKelas(e.target.value.toUpperCase())
+                        }
+                        required
+                        placeholder="Contoh X-RPL-1"
                         className={inputClass}
                     />
-                </div>
-
-                <div className="flex gap-2 flex-col">
-                    <label className="font-semibold">Jurusan</label>
-
-                    <input
-                        type="text"
-                        name="jurusan"
-                        defaultValue={initial?.jurusan ?? ""}
-                        placeholder="Contoh Rekayasa Perangkat Lunak"
-                        className={inputClass}
-                    />
-                </div>
-
-                <div className="flex gap-2 flex-col">
-                    <label className="font-semibold">Kode Jurusan</label>
-
-                    <input
-                        type="text"
-                        name="kodejur"
-                        defaultValue={initial?.kodeJurusan ?? ""}
-                        placeholder="Contoh RPL"
-                        className={inputClass}
-                    />
-                </div>
-
-                <div className="flex gap-2 flex-col">
-                    <label className="font-semibold">Wali Kelas</label>
-
-                    <select
-                        name="waliKelasId"
-                        value={waliKelasId}
-                        onChange={(e) => setWaliKelasId(e.target.value)}
-                        className={inputClass}
-                    >
-                        <option value="">Belum ditentukan</option>
-                        {guruOptions.map((guru) => (
-                            <option key={guru.id} value={guru.id}>
-                                {guru.nama}
-                                {guru.nip ? ` - ${guru.nip}` : ""}
-                            </option>
-                        ))}
-                    </select>
                 </div>
 
                 <div>
@@ -241,5 +252,5 @@ export default function CreateClass(
                 </div>
             </form>
         </div>
-    )
+    );
 }

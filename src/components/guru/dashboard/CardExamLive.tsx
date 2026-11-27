@@ -2,7 +2,6 @@ import Link from "next/link";
 type cardExamLiveProps = {
     status: string
     judul: string
-    id: number
     timer: string
     peserta: string
     kelas: string
@@ -11,7 +10,6 @@ type cardExamLiveProps = {
 
 
 export default function CardExamLive({
-    id,
     status,
     judul,
     peserta,

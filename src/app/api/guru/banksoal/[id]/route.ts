@@ -171,6 +171,7 @@ export async function PATCH(request: Request, { params }: RouteContext) {
         });
 
         revalidatePath("/guru/banksoal");
+        revalidatePath("/guru");
         revalidatePath(`/guru/banksoal/${id}`);
         revalidatePath(`/guru/banksoal/${id}/edit`);
 
@@ -231,6 +232,7 @@ export async function DELETE(_request: Request, { params }: RouteContext) {
         });
 
         revalidatePath("/guru/banksoal");
+        revalidatePath("/guru");
 
         return NextResponse.json({
             success: true,

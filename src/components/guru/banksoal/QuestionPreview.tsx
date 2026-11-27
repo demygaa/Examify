@@ -19,6 +19,7 @@ import {
     type BankSoalPreview,
     type StatusSimpan,
 } from "@/src/lib/bank-soal";
+import { parseRubrik } from "@/src/lib/grading/rubrik";
 
 type QuestionPreviewProps = {
     bankSoal: BankSoalPreview;
@@ -443,14 +444,26 @@ export default function QuestionPreview({ bankSoal }: QuestionPreviewProps) {
                                                     {soal.kunciEsai || "-"}
                                                 </p>
                                                 {soal.rubrik && (
-                                                    <>
-                                                        <p className="mt-3 font-semibold text-slate-800">
+                                                    <div className="mt-3">
+                                                        <p className="font-semibold text-slate-800">
                                                             Rubrik
                                                         </p>
-                                                        <p className="mt-1 whitespace-pre-wrap">
-                                                            {soal.rubrik}
-                                                        </p>
-                                                    </>
+                                                        <ul className="mt-1 space-y-1">
+                                                            {parseRubrik(
+                                                                soal.rubrik
+                                                            ).map((item) => (
+                                                                <li
+                                                                    className="flex justify-between gap-3"
+                                                                    key={item.id}
+                                                                >
+                                                                    <span>{item.kriteria}</span>
+                                                                    <span className="shrink-0 text-slate-500">
+                                                                        {item.skorMaks}
+                                                                    </span>
+                                                                </li>
+                                                            ))}
+                                                        </ul>
+                                                    </div>
                                                 )}
                                             </div>
                                         )}

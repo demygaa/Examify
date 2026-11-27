@@ -13,6 +13,17 @@ import {
     X,
 } from "lucide-react";
 import type { QuestionDraft, QuestionType } from "@/src/lib/bank-soal";
+import {
+    parseRubrik,
+    rubrikKeTeks,
+    validasiRubrikTeks,
+} from "@/src/lib/grading/rubrik";
+
+type RubrikFormItem = {
+    id: string;
+    kriteria: string;
+    skorMaks: string;
+};
 
 type BenarSalahRow = {
     id: number;
@@ -69,6 +80,19 @@ const buatId = () =>
         ? crypto.randomUUID()
         : `soal-${Date.now()}`;
 
+const buatRubrikForm = (teks: string | null | undefined): RubrikFormItem[] =>
+    parseRubrik(teks).map((item) => ({
+        id: item.id,
+        kriteria: item.kriteria,
+        skorMaks: String(item.skorMaks),
+    }));
+
+const kriteriaBaru = (): RubrikFormItem => ({
+    id: `kriteria-${buatId()}`,
+    kriteria: "",
+    skorMaks: "",
+});
+
 export default function AddQuestion({
     onSave,
     editingDraft,
@@ -91,6 +115,8 @@ export default function AddQuestion({
     );
     const [gambarError, setGambarError] = useState("");
     const [uploadingGambar, setUploadingGambar] = useState(false);
+    const [bobot, setBobot] = useState(String(editingDraft?.bobot ?? 1));
+    const [bobotError, setBobotError] = useState("");
     const [jawaban, setJawaban] = useState<string[]>(() => {
         if (!editingDraft) return ["", "", "", ""];
         const daftar =
@@ -131,6 +157,9 @@ export default function AddQuestion({
     const [contohJawaban, setContohJawaban] = useState(
         editingDraft?.contohJawaban ?? ""
     );
+    const [rubrikItems, setRubrikItems] = useState<RubrikFormItem[]>(() =>
+        buatRubrikForm(editingDraft?.rubrik)
+    );
     const [jawabanError, setJawabanError] = useState("");
 
     const resetForm = () => {
@@ -138,6 +167,8 @@ export default function AddQuestion({
         setGambar(null);
         setGambarError("");
         setUploadingGambar(false);
+        setBobot("1");
+        setBobotError("");
         setJawaban(["", "", "", ""]);
         setJawabanBenarTunggal(null);
         setJawabanBenarGanda([]);
@@ -147,6 +178,7 @@ export default function AddQuestion({
             buatBarisBenarSalah(1),
         ]);
         setContohJawaban("");
+        setRubrikItems(buatRubrikForm(null));
         setJawabanError("");
     };
 
@@ -255,11 +287,49 @@ export default function AddQuestion({
         );
     };
 
+    const ubahRubrik = (
+        id: string,
+        field: "kriteria" | "skorMaks",
+        nilai: string
+    ) => {
+        setRubrikItems((saatIni) =>
+            saatIni.map((item) =>
+                item.id === id ? { ...item, [field]: nilai } : item
+            )
+        );
+    };
+
+    const tambahRubrik = () => {
+        setRubrikItems((saatIni) => [...saatIni, kriteriaBaru()]);
+    };
+
+    const hapusRubrik = (id: string) => {
+        setRubrikItems((saatIni) =>
+            saatIni.length === 1 ? saatIni : saatIni.filter((item) => item.id !== id)
+        );
+    };
+
     const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
         event.preventDefault();
 
+        const bobotAngka = Number(bobot);
+        if (
+            !bobot.trim() ||
+            !Number.isFinite(bobotAngka) ||
+            bobotAngka <= 0 ||
+            bobotAngka > 9999.99 ||
+            Math.round(bobotAngka * 100) / 100 !== bobotAngka
+        ) {
+            setBobotError(
+                "Bobot soal harus antara 0,01 sampai 9999,99 dengan maksimal 2 angka desimal"
+            );
+            return;
+        }
+        setBobotError("");
+
         let daftarJawaban = jawaban;
         let jawabanBenar: number | number[] | null = null;
+        let rubrikTeks: string | null = null;
 
         if (selectedType === "pilihan-ganda") {
             if (jawaban.some((item) => !item.trim())) {
@@ -309,6 +379,20 @@ export default function AddQuestion({
                 return;
             }
 
+            rubrikTeks = rubrikKeTeks(
+                rubrikItems.map((item) => ({
+                    id: item.id,
+                    kriteria: item.kriteria.trim(),
+                    skorMaks: Number(item.skorMaks),
+                }))
+            );
+
+            const kesalahanRubrik = validasiRubrikTeks(rubrikTeks);
+            if (kesalahanRubrik) {
+                setJawabanError(kesalahanRubrik);
+                return;
+            }
+
             daftarJawaban = [];
         }
 
@@ -319,9 +403,11 @@ export default function AddQuestion({
             tipe: selectedType,
             soal: soal.trim(),
             gambar,
+            bobot: bobotAngka,
             jawaban: daftarJawaban,
             jawabanBenar,
             contohJawaban: contohJawaban.trim(),
+            rubrik: rubrikTeks,
         };
 
         onSave(draft);
@@ -439,6 +525,38 @@ export default function AddQuestion({
                                             placeholder="Tulis pertanyaan di sini..."
                                             className={`${inputClass} min-h-[110px] resize-none`}
                                         />
+                                    </div>
+
+                                    <div>
+                                        <label
+                                            htmlFor="bobot-soal"
+                                            className="mb-3 block text-[15px] font-semibold text-slate-800"
+                                        >
+                                            Bobot Soal{" "}
+                                            <span className="font-normal text-slate-500">
+                                                (0,01 - 9999,99)
+                                            </span>
+                                        </label>
+
+                                        <input
+                                            id="bobot-soal"
+                                            type="number"
+                                            min={0.01}
+                                            max={9999.99}
+                                            step={0.01}
+                                            required
+                                            value={bobot}
+                                            onChange={(event) =>
+                                                setBobot(event.target.value)
+                                            }
+                                            className={inputClass}
+                                        />
+
+                                        {bobotError && (
+                                            <p className="mt-2 text-xs text-red-600">
+                                                {bobotError}
+                                            </p>
+                                        )}
                                     </div>
 
                                     <div>
@@ -707,28 +825,101 @@ export default function AddQuestion({
                                     )}
 
                                     {selectedType === "esai" && (
-                                        <div>
-                                            <label
-                                                htmlFor="contoh-jawaban"
-                                                className="mb-3 block text-[15px] font-semibold text-slate-800"
-                                            >
-                                                Kunci Esai
-                                            </label>
+                                        <>
+                                            <div>
+                                                <label
+                                                    htmlFor="contoh-jawaban"
+                                                    className="mb-3 block text-[15px] font-semibold text-slate-800"
+                                                >
+                                                    Kunci Esai
+                                                </label>
 
-                                            <textarea
-                                                id="contoh-jawaban"
-                                                required
-                                                rows={3}
-                                                value={contohJawaban}
-                                                onChange={(event) =>
-                                                    setContohJawaban(
-                                                        event.target.value
-                                                    )
-                                                }
-                                                placeholder="Tulis jawaban acuan atau poin penting..."
-                                                className={`${inputClass} min-h-[90px] resize-none`}
-                                            />
-                                        </div>
+                                                <textarea
+                                                    id="contoh-jawaban"
+                                                    required
+                                                    rows={3}
+                                                    value={contohJawaban}
+                                                    onChange={(event) =>
+                                                        setContohJawaban(
+                                                            event.target.value
+                                                        )
+                                                    }
+                                                    placeholder="Tulis jawaban acuan atau poin penting..."
+                                                    className={`${inputClass} min-h-[90px] resize-none`}
+                                                />
+                                            </div>
+
+                                            <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                                                <p className="text-[15px] font-semibold text-slate-800">
+                                                    Rubrik Penilaian AI
+                                                </p>
+                                                <p className="mt-1 text-xs text-slate-500">
+                                                    Opsional. Jika tidak diisi, AI
+                                                    memakai satu kriteria default
+                                                    dengan skor maksimal 100.
+                                                </p>
+
+                                                <div className="mt-3 space-y-2">
+                                                    {rubrikItems.map((item, index) => (
+                                                        <div
+                                                            className="grid grid-cols-[1fr_100px_auto] gap-2"
+                                                            key={item.id}
+                                                        >
+                                                            <input
+                                                                aria-label={`Kriteria ${index + 1}`}
+                                                                className="h-10 rounded-lg border border-slate-300 bg-white px-3 text-xs outline-none focus:border-blue-500"
+                                                                onChange={(event) =>
+                                                                    ubahRubrik(
+                                                                        item.id,
+                                                                        "kriteria",
+                                                                        event.target.value
+                                                                    )
+                                                                }
+                                                                placeholder={`Kriteria ${index + 1}`}
+                                                                value={item.kriteria}
+                                                            />
+                                                            <input
+                                                                aria-label={`Skor maksimal kriteria ${index + 1}`}
+                                                                className="h-10 rounded-lg border border-slate-300 bg-white px-3 text-xs outline-none focus:border-blue-500"
+                                                                max={10000}
+                                                                min={0.01}
+                                                                onChange={(event) =>
+                                                                    ubahRubrik(
+                                                                        item.id,
+                                                                        "skorMaks",
+                                                                        event.target.value
+                                                                    )
+                                                                }
+                                                                placeholder="Skor"
+                                                                step={0.01}
+                                                                type="number"
+                                                                value={item.skorMaks}
+                                                            />
+                                                            <button
+                                                                aria-label={`Hapus kriteria ${index + 1}`}
+                                                                className="flex h-10 w-10 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-500 hover:bg-red-50 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-40"
+                                                                disabled={rubrikItems.length === 1}
+                                                                onClick={() =>
+                                                                    hapusRubrik(item.id)
+                                                                }
+                                                                type="button"
+                                                            >
+                                                                <Trash2 size={14} />
+                                                            </button>
+                                                        </div>
+                                                    ))}
+                                                </div>
+
+                                                <button
+                                                    className="mt-3 flex items-center gap-1 rounded-lg border border-dashed border-slate-300 bg-white px-3 py-2 text-xs text-slate-600 hover:bg-slate-50"
+                                                    onClick={tambahRubrik}
+                                                    type="button"
+                                                >
+                                                    <Plus size={14} />
+                                                    Tambah Kriteria
+                                                </button>
+                                            </div>
+                                        </>
                                     )}
 
                                     {jawabanError && (

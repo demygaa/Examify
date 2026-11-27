@@ -5,6 +5,10 @@ import { ClipboardCheck } from "lucide-react";
 import AlertCard from "@/src/components/siswa/dashboard/AlertCard";
 import ActivityCard from "@/src/components/siswa/dashboard/ActivityCard";
 import ExamifyCard from "@/src/components/siswa/ujian/ExamifyCard";
+import {
+    getAktivitasSiswa,
+    getDashboardStatistikSiswa,
+} from "@/src/lib/dashboard-siswa-server";
 import { getSiswaProfile } from "@/src/lib/session";
 import { getUjianBerlangsungSiswa } from "@/src/lib/siswa-ujian";
 import { jalankanTransisiUjianOtomatis } from "@/src/lib/status-ujian";
@@ -14,10 +18,14 @@ export default async function SiswaDashboard() {
 
     await jalankanTransisiUjianOtomatis();
 
-    const exams = await getUjianBerlangsungSiswa(profile, {
-        batas: 2,
-        urutan: "mulai",
-    });
+    const [exams, statistik, aktivitas] = await Promise.all([
+        getUjianBerlangsungSiswa(profile, {
+            batas: 2,
+            urutan: "mulai",
+        }),
+        getDashboardStatistikSiswa(profile),
+        getAktivitasSiswa(profile),
+    ]);
 
     return (
         <div className="text-black">
@@ -29,20 +37,20 @@ export default async function SiswaDashboard() {
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 lg:gap-5">
                 <StatisticCard
                     title="Ujian Tersedia"
-                    value="4"
+                    value={statistik.tersedia}
                     icon={ClipboardCheck}
                     className="text-blue-700 bg-blue-50"
                 />
 
                 <StatisticCard
                     title="Dikerjakan"
-                    value="4"
+                    value={statistik.dikerjakan}
                     icon={ClipboardCheck}
                 />
 
                 <StatisticCard
                     title="Belum Dikerjakan"
-                    value="4"
+                    value={statistik.belumDikerjakan}
                     icon={ClipboardCheck}
                 />
             </div>
@@ -85,7 +93,7 @@ export default async function SiswaDashboard() {
                 </div>
 
                 <div className="w-full lg:w-auto">
-                    <ActivityCard />
+                    <ActivityCard activities={aktivitas} />
                 </div>
             </div>
         </div>

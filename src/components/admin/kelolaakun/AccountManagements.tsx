@@ -32,6 +32,7 @@ type Props = {
 };
 
 const PAGE_SIZE = 10;
+const NO_CLASS = "Belum punya kelas";
 
 export default function AccountManagement({
     users = [],
@@ -64,8 +65,10 @@ export default function AccountManagement({
             statusFilter === "all" ||
             account.status === statusFilter;
 
+        const kelasLabel = account.kelas ?? NO_CLASS;
+
         const matchClass =
-            classFilter === "all" || account.kelas === classFilter;
+            classFilter === "all" || kelasLabel === classFilter;
 
         const keyword = search.toLowerCase();
 
@@ -73,7 +76,7 @@ export default function AccountManagement({
             account.nama.toLowerCase().includes(keyword) ||
             account.username.toLowerCase().includes(keyword) ||
             account.identifier.toLowerCase().includes(keyword) ||
-            account.kelas.toLowerCase().includes(keyword);
+            kelasLabel.toLowerCase().includes(keyword);
 
         return matchRole && matchStatus && matchClass && matchSearch;
     });
@@ -88,13 +91,16 @@ export default function AccountManagement({
         safePage * PAGE_SIZE
     );
 
-    const classOptions = Array.from(
-        new Set(
-            users
-                .map((user) => user.kelas)
-                .filter((kelas) => kelas && kelas !== "-")
-        )
-    ).sort((a, b) => a.localeCompare(b));
+    const classOptions = [
+        NO_CLASS,
+        ...Array.from(
+            new Set(
+                users
+                    .map((user) => user.kelas)
+                    .filter((kelas): kelas is string => Boolean(kelas))
+            )
+        ).sort((a, b) => a.localeCompare(b)),
+    ];
 
     return (
         <div className="flex flex-col gap-[20px]">

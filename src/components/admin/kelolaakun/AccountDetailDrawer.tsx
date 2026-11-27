@@ -12,8 +12,7 @@ export interface AccountDetail {
     status: string;
     nama: string;
     nip: string;
-    nis: string;
-    kelasId: string;
+    nisn: string;
     kelasKode: string;
     jurusan: string;
     mapel: { id: string; nama: string }[];
@@ -221,8 +220,7 @@ export default function AccountDetailDrawer({
                                     nama: account.nama,
                                     role: account.role,
                                     nip: account.nip,
-                                    nis: account.nis,
-                                    kelasId: account.kelasId,
+                                    nisn: account.nisn,
                                     username: account.username,
                                     mapelIds: account.mapelIds,
                                 }}
@@ -276,12 +274,12 @@ export default function AccountDetailDrawer({
                                 <Info
                                     label={
                                         account.role === "SISWA"
-                                            ? "NIS"
+                                            ? "NISN"
                                             : "NIP"
                                     }
                                     value={
                                         account.role === "SISWA"
-                                            ? account.nis
+                                            ? account.nisn
                                             : account.nip
                                     }
                                 />
@@ -289,7 +287,10 @@ export default function AccountDetailDrawer({
                                     <>
                                         <Info
                                             label="Kelas"
-                                            value={account.kelasKode}
+                                            value={
+                                                account.kelasKode ||
+                                                "Belum punya kelas"
+                                            }
                                         />
                                         <Info
                                             label="Jurusan"

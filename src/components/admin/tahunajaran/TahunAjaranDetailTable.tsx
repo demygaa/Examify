@@ -83,7 +83,7 @@ export default function TahunAjaranDetailTable({
                     onChange={(e) => setSearch(e.target.value)}
                     placeholder={
                         tab === "siswa"
-                            ? "Cari username, NIS, nama, atau kelas..."
+                            ? "Cari username, NISN, nama, atau kelas..."
                             : "Cari username, NIP, nama, mapel, atau kelas..."
                     }
                     className="w-full outline-none text-sm"
@@ -97,7 +97,7 @@ export default function TahunAjaranDetailTable({
                             <tr className="border-b border-slate-300 bg-slate-50 text-[11px]">
                                 <th className="px-3 py-3">NO</th>
                                 <th className="px-3 py-3">USERNAME</th>
-                                <th className="px-3 py-3">NIS</th>
+                                <th className="px-3 py-3">NISN</th>
                                 <th className="px-3 py-3">NAMA</th>
                                 <th className="px-3 py-3">KELAS</th>
                                 <th className="px-3 py-3">STATUS</th>

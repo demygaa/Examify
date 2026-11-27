@@ -1,41 +1,51 @@
-type UjianScheduleProps = {
-    id: number
-    nama: string
-    kelas: string
-    schedule: string
-    durasi: string
-    status: string
-}
+import { formatJam, formatTanggal } from "@/src/lib/monitoring";
+import type { UjianKartuData } from "@/src/lib/ujian-types";
 
-export default function UjianRow({
-    nama,
-    kelas,
-    schedule,
-    durasi,
-    status
-}: UjianScheduleProps) {
+type UjianRowProps = {
+    ujian: UjianKartuData;
+};
 
-    const isActived = status === "BERLANGSUNG"
+export default function UjianRow({ ujian }: UjianRowProps) {
+    const {
+        judul,
+        mapel,
+        kelas,
+        mulaiAt,
+        selesaiAt,
+        durasiMenit,
+        status,
+    } = ujian;
+
+    const jadwal = mulaiAt
+        ? `${formatTanggal(mulaiAt)} ${formatJam(mulaiAt)}`
+        : "-";
+    const jamSelesai = selesaiAt ? ` - ${formatJam(selesaiAt)}` : "";
+    const sedangBerlangsung = status === "BERLANGSUNG";
+
     return (
-        <tr className="border-b border-slate-100 text-left text-slate-700 hover:bg-slate-50 transition-colors">
-            <td className="p-4 font-semibold">{nama}</td>
-            <td className="py-3">{kelas}</td>
-            <td className="py-3">{schedule}</td>
-            <td className="py-3">{durasi} Menit</td>
-            <td className="py-3">
-                {isActived
-                ?
-                <span className="bg-blue-50 text-[10px] text-blue-600 px-3 py-2 rounded-full font-semibold">
-                    {status}
+        <tr className="border-b border-slate-200 text-slate-700 transition-colors last:border-0 hover:bg-slate-50">
+            <td className="px-3 py-3">
+                <p className="font-medium text-slate-800">{judul}</p>
+                <p className="mt-0.5 text-xs text-slate-500">{mapel}</p>
+            </td>
+            <td className="px-3 py-3 text-slate-600">{kelas}</td>
+            <td className="whitespace-nowrap px-3 py-3 text-slate-600">
+                {jadwal}
+                {jamSelesai}
+            </td>
+            <td className="whitespace-nowrap px-3 py-3 text-slate-600">
+                {durasiMenit} menit
+            </td>
+            <td className="px-3 py-3 text-center">
+                <span
+                    className={`inline-flex rounded-full px-2 py-1 text-[11px] font-semibold ${
+                        sedangBerlangsung
+                            ? "bg-blue-100 text-blue-700"
+                            : "bg-slate-100 text-slate-600"
+                    }`}
+                >
+                    {sedangBerlangsung ? "Berlangsung" : "Siap"}
                 </span>
-                :
-                <span className="bg-slate-50 text-[10px] text-slate-600 px-3 py-2 rounded-full font-semibold">
-                    {status}
-                </span>
-
-
-                }
-                
             </td>
         </tr>
     );

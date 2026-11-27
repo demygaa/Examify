@@ -1,27 +1,25 @@
-type Activity = {
-    title: string;
+import type { AktivitasSiswaItem } from "@/src/lib/ujian-types";
+
+type RecentActivityProps = {
+    activities: AktivitasSiswaItem[];
 };
 
-const activities = [
-    {
-        title: "Ujian Matematika Selesai",
-    },
-    {
-        title: "Ujian Bahasa Indonesia Selesai",
-    },
-    {
-        title: "Ujian Pemrograman Web Selesai",
-    },
-];
+export default function RecentActivity({ activities }: RecentActivityProps) {
+    if (activities.length === 0) {
+        return (
+            <div className="w-full p-4">
+                <p className="text-sm text-slate-500">
+                    Belum ada aktivitas ujian.
+                </p>
+            </div>
+        );
+    }
 
-export default function RecentActivity() {
     return (
         <div className="w-full p-4">
             {activities.map((activity, index) => (
-                <div key={index} className="relative flex gap-5">
-                    
+                <div key={activity.id} className="relative flex gap-5">
                     <div className="relative flex w-6 shrink-0 justify-center">
-                        
                         {index !== activities.length - 1 && (
                             <div className="absolute top-6 bottom-[-8px] w-[2px] bg-slate-300" />
                         )}
@@ -33,8 +31,10 @@ export default function RecentActivity() {
                         <p className="text-[15px] font-medium text-slate-800">
                             {activity.title}
                         </p>
+                        <p className="mt-0.5 text-xs text-slate-500">
+                            {activity.waktu}
+                        </p>
                     </div>
-
                 </div>
             ))}
         </div>

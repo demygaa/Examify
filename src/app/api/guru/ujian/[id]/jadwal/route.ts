@@ -100,6 +100,10 @@ export async function PATCH(request: Request, { params }: RouteContext) {
         });
 
         revalidatePath("/guru/ujian");
+        revalidatePath("/guru");
+        revalidatePath("/siswa");
+        revalidatePath("/siswa/ujian");
+        revalidatePath("/siswa/history/notdone");
 
         return NextResponse.json({
             success: true,

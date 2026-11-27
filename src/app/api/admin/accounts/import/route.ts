@@ -20,7 +20,7 @@ function getErrorMessage(error: unknown) {
         const code = (error as { code?: unknown }).code;
 
         if (code === "P2002") {
-            return "NIS/NIP/Username sudah terdaftar";
+            return "NISN/NIP/Username sudah terdaftar";
         }
     }
 

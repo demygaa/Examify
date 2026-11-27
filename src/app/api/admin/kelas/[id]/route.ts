@@ -1,262 +1,240 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/src/lib/prisma";
+import { getAdminUser } from "@/src/lib/session";
+import { writeActivity } from "@/src/lib/activity";
+
+export const runtime = "nodejs";
 
 function getErrorCode(error: unknown): string | undefined {
-  if (typeof error === "object" && error !== null && "code" in error) {
-    const code = (error as { code?: unknown }).code;
-    return typeof code === "string" ? code : undefined;
-  }
+    if (typeof error === "object" && error !== null && "code" in error) {
+        const code = (error as { code?: unknown }).code;
+        return typeof code === "string" ? code : undefined;
+    }
 
-  return undefined;
+    return undefined;
+}
+
+function unauthorized() {
+    return NextResponse.json(
+        { success: false, message: "Tidak memiliki akses" },
+        { status: 401 }
+    );
 }
 
 export async function GET(
-  _req: Request,
-  { params }: { params: Promise<{ id: string }> }
+    _req: Request,
+    { params }: { params: Promise<{ id: string }> }
 ) {
-  try {
-    const { id } = await params;
+    const admin = await getAdminUser();
 
-    if (!id) {
-      return NextResponse.json(
-        { success: false, message: "ID kelas tidak valid" },
-        { status: 400 }
-      );
+    if (!admin) {
+        return unauthorized();
     }
 
-    const kelas = await prisma.kelas.findUnique({
-      where: { id },
-      include: {
-        jurusan: true,
-        waliKelas: {
-          where: { tahunAjaran: { isActive: true } },
-          include: { karyawan: true },
-        },
-        siswa: {
-          where: { tahunAjaran: { isActive: true } },
-        },
-      },
-    });
+    try {
+        const { id } = await params;
 
-    if (!kelas) {
-      return NextResponse.json(
-        { success: false, message: "Kelas tidak ditemukan" },
-        { status: 404 }
-      );
+        const kelas = await prisma.kelas.findUnique({
+            where: { id },
+            include: { jurusan: true },
+        });
+
+        if (!kelas) {
+            return NextResponse.json(
+                { success: false, message: "Kelas tidak ditemukan" },
+                { status: 404 }
+            );
+        }
+
+        return NextResponse.json({
+            success: true,
+            data: {
+                id: kelas.id,
+                tingkat: kelas.tingkat,
+                jurusanId: kelas.jurusanId,
+                jurusan: kelas.jurusan.nama,
+                jurusanKode: kelas.jurusan.kode,
+                kodeKelas: kelas.kodeKelas,
+            },
+        });
+    } catch (error) {
+        console.error("GET /api/admin/kelas/[id]", error);
+        return NextResponse.json(
+            { success: false, message: "Terjadi kesalahan server" },
+            { status: 500 }
+        );
     }
-
-    const waliKelas = kelas.waliKelas[0];
-
-    return NextResponse.json({
-      id: kelas.id,
-      tingkat: kelas.tingkat,
-      jurusan: kelas.jurusan.nama,
-      kode_jurusan: kelas.jurusan.kode,
-      kode_kelas: kelas.kodeKelas,
-      jumlah_siswa: kelas.siswa.length,
-      waliKelasId: waliKelas?.karyawanId ?? null,
-      wali_kelas: waliKelas
-        ? {
-            nama: waliKelas.karyawan.nama,
-            nip: waliKelas.karyawan.nip,
-          }
-        : null,
-    });
-  } catch (error) {
-    console.error("GET /api/admin/kelas/[id]", error);
-    return NextResponse.json(
-      { success: false, message: "Terjadi kesalahan server" },
-      { status: 500 }
-    );
-  }
 }
 
 export async function PATCH(
-  request: Request,
-  { params }: { params: Promise<{ id: string }> }
+    request: Request,
+    { params }: { params: Promise<{ id: string }> }
 ) {
-  try {
-    const { id } = await params;
-    const body = await request.json();
+    const admin = await getAdminUser();
 
-    if (!id) {
-      return NextResponse.json(
-        { success: false, message: "ID kelas tidak valid" },
-        { status: 400 }
-      );
+    if (!admin) {
+        return unauthorized();
     }
 
-    const { kelas, jurusan, kode_kelas, kodejur, waliKelasId } = body;
+    try {
+        const { id } = await params;
+        const body = await request.json();
 
-    if (!kelas || !jurusan || !kode_kelas || !kodejur) {
-      return NextResponse.json(
-        { success: false, message: "Data harus lengkap" },
-        { status: 400 }
-      );
-    }
+        const tingkat = String(body.tingkat ?? "").trim();
+        const kodeKelas = String(body.kodeKelas ?? "").trim().toUpperCase();
+        const jurusanId = body.jurusanId;
 
-    const kodeKelas = String(kode_kelas).trim().toUpperCase();
-    const kodeJur = String(kodejur).trim().toUpperCase();
-    const namaJurusan = String(jurusan).trim();
+        if (!["X", "XI", "XII"].includes(tingkat) || !kodeKelas || !jurusanId) {
+            return NextResponse.json(
+                {
+                    success: false,
+                    message: "Tingkat, jurusan, dan kode kelas wajib diisi",
+                },
+                { status: 400 }
+            );
+        }
 
-    if (!kodeKelas || !kodeJur || !namaJurusan) {
-      return NextResponse.json(
-        { success: false, message: "Data harus lengkap" },
-        { status: 400 }
-      );
-    }
+        const jurusan = await prisma.jurusan.findUnique({
+            where: { id: String(jurusanId) },
+        });
 
-    const tahunAjaranAktif = await prisma.tahunAjaran.findFirst({
-      where: { isActive: true },
-    });
+        if (!jurusan) {
+            return NextResponse.json(
+                { success: false, message: "Jurusan tidak ditemukan" },
+                { status: 400 }
+            );
+        }
 
-    if (!tahunAjaranAktif) {
-      return NextResponse.json(
-        { success: false, message: "Belum ada tahun ajaran aktif" },
-        { status: 400 }
-      );
-    }
-
-    if (waliKelasId) {
-      const guru = await prisma.karyawan.findFirst({
-        where: { id: waliKelasId, jenis: "GURU" },
-      });
-
-      if (!guru) {
-        return NextResponse.json(
-          { success: false, message: "Wali kelas tidak ditemukan" },
-          { status: 400 }
-        );
-      }
-
-      const sudahMenjadiWali = await prisma.waliKelas.findUnique({
-        where: {
-          karyawanId_tahunAjaranId: {
-            karyawanId: waliKelasId,
-            tahunAjaranId: tahunAjaranAktif.id,
-          },
-        },
-      });
-
-      if (sudahMenjadiWali && sudahMenjadiWali.kelasId !== id) {
-        return NextResponse.json(
-          { success: false, message: "Guru sudah menjadi wali kelas lain" },
-          { status: 409 }
-        );
-      }
-    }
-
-    const result = await prisma.$transaction(async (tx) => {
-      const jurusanData = await tx.jurusan.upsert({
-        where: { kode: kodeJur },
-        update: {},
-        create: { kode: kodeJur, nama: namaJurusan },
-      });
-
-      const kelasData = await tx.kelas.update({
-        where: { id },
-        data: {
-          tingkat: String(kelas).trim(),
-          kodeKelas,
-          jurusanId: jurusanData.id,
-        },
-      });
-
-      if (waliKelasId) {
-        await tx.waliKelas.upsert({
-          where: {
-            kelasId_tahunAjaranId: {
-              kelasId: id,
-              tahunAjaranId: tahunAjaranAktif.id,
+        const kelas = await prisma.kelas.update({
+            where: { id },
+            data: {
+                tingkat,
+                kodeKelas,
+                jurusanId: jurusan.id,
             },
-          },
-          update: { karyawanId: waliKelasId },
-          create: {
-            kelasId: id,
-            karyawanId: waliKelasId,
-            tahunAjaranId: tahunAjaranAktif.id,
-          },
         });
-      } else {
-        await tx.waliKelas.deleteMany({
-          where: { kelasId: id, tahunAjaranId: tahunAjaranAktif.id },
+
+        await writeActivity({
+            eventType: "KELAS_UPDATE",
+            description: `Kelas ${kodeKelas} diperbarui`,
+            actor: admin.username,
         });
-      }
 
-      return kelasData;
-    });
+        return NextResponse.json({
+            success: true,
+            message: "Data kelas berhasil diperbarui",
+            data: kelas,
+        });
+    } catch (error) {
+        const code = getErrorCode(error);
 
-    return NextResponse.json({
-      success: true,
-      message: "Data kelas berhasil diperbarui",
-      data: result,
-    });
-  } catch (error) {
-    const code = getErrorCode(error);
+        if (code === "P2002") {
+            return NextResponse.json(
+                { success: false, message: "Kode kelas sudah terdaftar" },
+                { status: 409 }
+            );
+        }
 
-    if (code === "P2002") {
-      return NextResponse.json(
-        { success: false, message: "Kode kelas sudah terdaftar" },
-        { status: 409 }
-      );
+        if (code === "P2025") {
+            return NextResponse.json(
+                { success: false, message: "Kelas tidak ditemukan" },
+                { status: 404 }
+            );
+        }
+
+        console.error("PATCH /api/admin/kelas/[id]", error);
+        return NextResponse.json(
+            { success: false, message: "Gagal memperbarui data kelas" },
+            { status: 500 }
+        );
     }
-
-    if (code === "P2025") {
-      return NextResponse.json(
-        { success: false, message: "Kelas tidak ditemukan" },
-        { status: 404 }
-      );
-    }
-
-    console.error("PATCH /api/admin/kelas/[id]", error);
-    return NextResponse.json(
-      { success: false, message: "Gagal memperbarui data kelas" },
-      { status: 500 }
-    );
-  }
 }
 
 export async function DELETE(
-  _request: Request,
-  { params }: { params: Promise<{ id: string }> }
+    _request: Request,
+    { params }: { params: Promise<{ id: string }> }
 ) {
-  try {
-    const { id } = await params;
+    const admin = await getAdminUser();
 
-    if (!id) {
-      return NextResponse.json(
-        { success: false, message: "ID kelas tidak valid" },
-        { status: 400 }
-      );
+    if (!admin) {
+        return unauthorized();
     }
 
-    await prisma.kelas.delete({ where: { id } });
+    try {
+        const { id } = await params;
 
-    return NextResponse.json({
-      success: true,
-      message: "Data kelas berhasil dihapus",
-    });
-  } catch (error) {
-    const code = getErrorCode(error);
+        const kelas = await prisma.kelas.findUnique({
+            where: { id },
+            include: {
+                _count: {
+                    select: {
+                        siswa: true,
+                        waliKelas: true,
+                        bankSoal: true,
+                        bankSoalTarget: true,
+                    },
+                },
+            },
+        });
 
-    if (code === "P2025") {
-      return NextResponse.json(
-        { success: false, message: "Kelas tidak ditemukan" },
-        { status: 404 }
-      );
+        if (!kelas) {
+            return NextResponse.json(
+                { success: false, message: "Kelas tidak ditemukan" },
+                { status: 404 }
+            );
+        }
+
+        const blockers: string[] = [];
+
+        if (kelas._count.siswa > 0) blockers.push("siswa");
+        if (kelas._count.waliKelas > 0) blockers.push("wali kelas");
+        if (kelas._count.bankSoal > 0 || kelas._count.bankSoalTarget > 0) {
+            blockers.push("bank soal");
+        }
+
+        if (blockers.length > 0) {
+            return NextResponse.json(
+                {
+                    success: false,
+                    message: `Kelas masih memiliki ${blockers.join(", ")}`,
+                },
+                { status: 409 }
+            );
+        }
+
+        await prisma.kelas.delete({ where: { id } });
+
+        await writeActivity({
+            eventType: "KELAS_DELETE",
+            description: `Kelas ${kelas.kodeKelas} dihapus`,
+            actor: admin.username,
+        });
+
+        return NextResponse.json({
+            success: true,
+            message: "Data kelas berhasil dihapus",
+        });
+    } catch (error) {
+        const code = getErrorCode(error);
+
+        if (code === "P2025") {
+            return NextResponse.json(
+                { success: false, message: "Kelas tidak ditemukan" },
+                { status: 404 }
+            );
+        }
+
+        if (code === "P2003") {
+            return NextResponse.json(
+                { success: false, message: "Kelas masih memiliki data terkait" },
+                { status: 409 }
+            );
+        }
+
+        console.error("DELETE /api/admin/kelas/[id]", error);
+        return NextResponse.json(
+            { success: false, message: "Gagal menghapus data kelas" },
+            { status: 500 }
+        );
     }
-
-    if (code === "P2003") {
-      return NextResponse.json(
-        { success: false, message: "Kelas masih memiliki siswa" },
-        { status: 409 }
-      );
-    }
-
-    console.error("DELETE /api/admin/kelas/[id]", error);
-    return NextResponse.json(
-      { success: false, message: "Gagal menghapus data kelas" },
-      { status: 500 }
-    );
-  }
 }

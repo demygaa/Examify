@@ -1,7 +1,12 @@
 import React from "react";
+import type { AktivitasSiswaItem } from "@/src/lib/ujian-types";
 import RecentActivity from "./RecentActivity";
 
-export default function ActivityCard() {
+type ActivityCardProps = {
+    activities: AktivitasSiswaItem[];
+};
+
+export default function ActivityCard({ activities }: ActivityCardProps) {
     return (
         <div className="bg-white w-full h-full ml-[30px]  border border-slate-200 rounded-xl">
             <div className="border border-slate-200 rounded-xl flex justify-center items-center h-[60px] rounded-bl-[0px] rounded-br-[0px]">
@@ -10,7 +15,7 @@ export default function ActivityCard() {
                 </p>
             </div>
             
-            <RecentActivity />
+            <RecentActivity activities={activities} />
         </div>
     );
 }

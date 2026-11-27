@@ -36,7 +36,7 @@ export default async function Page() {
                         : "Administrator",
             identifier:
                 user.siswa?.nis ?? user.karyawan?.nip ?? user.username,
-            kelas: kelas?.kodeKelas ?? "-",
+            kelas: kelas?.kodeKelas ?? null,
             status: user.status === "ACTIVE" ? "Active" : "Inactive",
             login: user.lastLogin
                 ? user.lastLogin.toLocaleString("id-ID")

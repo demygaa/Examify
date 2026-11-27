@@ -4,6 +4,7 @@ import type {
     StatusBankSoal,
     TipeSoal,
 } from "@/src/generated/prisma/client";
+import { validasiRubrikTeks } from "@/src/lib/grading/rubrik";
 
 export type {
     Semester,
@@ -30,9 +31,11 @@ export type QuestionDraft = {
     tipe: QuestionType;
     soal: string;
     gambar: string | null;
+    bobot: number;
     jawaban: string[];
     jawabanBenar: number | number[] | null;
     contohJawaban: string;
+    rubrik: string | null;
 };
 
 export type OpsiPayload = {
@@ -217,7 +220,7 @@ export function draftKePayload(drafts: QuestionDraft[]): SoalPayload[] {
             tipe: tipeSoalKeEnum(draft.tipe),
             pertanyaan: draft.soal.trim(),
             gambarUrl: draft.gambar,
-            bobot: 1,
+            bobot: draft.bobot,
             pembahasan: null,
             kunciEsai: null,
             rubrik: null,
@@ -275,6 +278,7 @@ export function draftKePayload(drafts: QuestionDraft[]): SoalPayload[] {
         return {
             ...base,
             kunciEsai: draft.contohJawaban.trim() || null,
+            rubrik: draft.rubrik,
         };
     });
 }
@@ -393,6 +397,7 @@ export function previewKeDraft(soal: SoalPreview): QuestionDraft {
         tipe: enumKeTipeSoal(soal.tipe),
         soal: soal.pertanyaan,
         gambar: soal.gambarUrl,
+        bobot: soal.bobot,
         jawaban:
             soal.tipe === "BENAR_SALAH"
                 ? soal.pernyataan.map((item) => item.teks)
@@ -408,6 +413,7 @@ export function previewKeDraft(soal: SoalPreview): QuestionDraft {
                         .map((item, index) => (item.isBenar ? index : -1))
                         .filter((index) => index >= 0),
         contohJawaban: soal.kunciEsai ?? "",
+        rubrik: soal.rubrik,
     };
 }
 
@@ -485,6 +491,15 @@ export function validasiPayloadBankSoal(payload: BankSoalPayload): string | null
             return `Pertanyaan soal ${nomor} wajib diisi`;
         }
 
+        if (
+            !Number.isFinite(soal.bobot) ||
+            soal.bobot <= 0 ||
+            soal.bobot > 9999.99 ||
+            Math.round(soal.bobot * 100) / 100 !== soal.bobot
+        ) {
+            return `Bobot soal ${nomor} harus antara 0,01 sampai 9999,99 dengan maksimal 2 angka desimal`;
+        }
+
         if (soal.tipe === "PILIHAN_GANDA" || soal.tipe === "PILIHAN_GANDA_KOMPLEKS") {
             if (soal.opsi.length < 2) {
                 return `Soal ${nomor} minimal harus memiliki 2 pilihan jawaban`;
@@ -515,8 +530,15 @@ export function validasiPayloadBankSoal(payload: BankSoalPayload): string | null
             }
         }
 
-        if (soal.tipe === "ESAI" && !soal.kunciEsai?.trim()) {
-            return `Kunci esai soal ${nomor} wajib diisi`;
+        if (soal.tipe === "ESAI") {
+            if (!soal.kunciEsai?.trim()) {
+                return `Kunci esai soal ${nomor} wajib diisi`;
+            }
+
+            const kesalahanRubrik = validasiRubrikTeks(soal.rubrik);
+            if (kesalahanRubrik) {
+                return `Rubrik soal ${nomor}: ${kesalahanRubrik}`;
+            }
         }
     }
 

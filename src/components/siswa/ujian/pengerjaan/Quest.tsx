@@ -12,6 +12,7 @@ type QuestProps = {
     total: number;
     jawaban: NilaiJawaban | undefined;
     onJawaban: (nilai: NilaiJawaban) => void;
+    onBlurJawaban?: () => void;
     disabled?: boolean;
 };
 
@@ -37,6 +38,7 @@ export default function Quest({
     total,
     jawaban,
     onJawaban,
+    onBlurJawaban,
     disabled = false,
 }: QuestProps) {
     const tunggal = pilihanTunggal(jawaban);
@@ -164,6 +166,7 @@ export default function Quest({
                     <textarea
                         value={teksEsai(jawaban)}
                         onChange={(event) => onJawaban(event.target.value)}
+                        onBlur={onBlurJawaban}
                         disabled={disabled}
                         rows={6}
                         placeholder="Tuliskan jawaban Anda di sini..."

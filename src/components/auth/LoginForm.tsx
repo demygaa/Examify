@@ -10,8 +10,8 @@ type LoginRole = "siswa" | "guru";
 const roleMeta: Record<LoginRole, { label: string; identifierLabel: string; identifierPlaceholder: string }> = {
     siswa: {
         label: "Siswa",
-        identifierLabel: "Nomor Induk Siswa (NIS)",
-        identifierPlaceholder: "Masukkan NIS Anda",
+        identifierLabel: "Nomor Induk Siswa Nasional (NISN)",
+        identifierPlaceholder: "Masukkan NISN Anda",
     },
     guru: {
         label: "Guru",

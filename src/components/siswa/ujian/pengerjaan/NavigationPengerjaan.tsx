@@ -10,7 +10,8 @@ type NavigationBottomProps = {
     onSebelumnya: () => void;
     onBerikutnya: () => void;
     onTandai: () => void;
-    onSelesai: () => void;
+    onSelesai: () => void | Promise<void>;
+    sedangMenyelesaikan?: boolean;
 };
 
 export default function NavigationBottom({
@@ -21,6 +22,7 @@ export default function NavigationBottom({
     onBerikutnya,
     onTandai,
     onSelesai,
+    sedangMenyelesaikan = false,
 }: NavigationBottomProps) {
     const [showDone, setShowDone] = useState(false);
 
@@ -61,17 +63,19 @@ export default function NavigationBottom({
                 <button
                     type="button"
                     onClick={() => setShowDone(true)}
-                    className="rounded-xl bg-green-600 px-3 py-2 font-semibold text-sm text-white sm:px-4 sm:text-base"
+                    disabled={sedangMenyelesaikan}
+                    className="rounded-xl bg-green-600 px-3 py-2 font-semibold text-sm text-white sm:px-4 sm:text-base disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                    Selesai
+                    {sedangMenyelesaikan ? "Menyimpan..." : "Selesai"}
                 </button>
             </div>
 
             <ShowDone
                 isOpen={showDone}
-                onConfirm={() => {
+                loading={sedangMenyelesaikan}
+                onConfirm={async () => {
                     setShowDone(false);
-                    onSelesai();
+                    await onSelesai();
                 }}
                 onCancel={() => setShowDone(false)}
             />

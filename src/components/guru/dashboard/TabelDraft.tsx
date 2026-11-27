@@ -1,34 +1,48 @@
-import Link from "next/link";
-import DraftSoalDashboard from "./DraftSoal";
-export default function TabelDraft() {
+import DashboardTableShell from "@/src/components/guru/dashboard/DashboardTableShell";
+import DraftSoalDashboard from "@/src/components/guru/dashboard/DraftSoal";
+import type { DashboardDraftItem } from "@/src/lib/ujian-types";
 
-    const draftexams = [
-        {
-            id: 1,
-            judul: "Ujian Tes Matematika",
-            ket: "terakhir update 7 jam yang lalu"
-        },
-        {
-            id: 2,
-            judul: "Ujian Tes Binggris",
-            ket: "terakhir update 7 jam yang lalu"
-        }
-    ]
+type TabelDraftProps = {
+    draft: DashboardDraftItem[];
+};
 
+const headerClass = "px-3 py-3 font-semibold";
+
+export default function TabelDraft({ draft }: TabelDraftProps) {
     return (
-        <div className="bg-white shadow-sm p-3 sm:p-[27px] mt-4 sm:mt-[20px] rounded-xl shadow-sm border border-slate-300">
-            <div className="border-b border-slate-400 flex flex-col sm:flex-row justify-between mb-3 sm:mb-[10px] gap-2">
-                <p className="text-black font-semibold text-lg sm:text-[22px]">Draft Soal</p>
-                <Link href={'/guru/banksoal'} className="text-blue-700 font-semibold text-sm self-start sm:self-auto">Lihat Semua Draft</Link>
-            </div>
-            {draftexams.map((draft) => (
-                <DraftSoalDashboard
-                    key={draft.id}
-                    id={draft.id}
-                    judul={draft.judul}
-                    ket={draft.ket}
-                />
-            ))}
-        </div>
+        <DashboardTableShell
+            className="mt-4 sm:mt-[20px]"
+            href="/guru/banksoal"
+            linkLabel="Lihat Semua Draft"
+            title="Draft Soal"
+        >
+            <table className="w-full min-w-[600px] text-left text-sm">
+                <thead>
+                    <tr className="border-b border-slate-300 bg-slate-50 text-[11px]">
+                        <th className={headerClass}>JUDUL DRAFT</th>
+                        <th className={headerClass}>MAPEL</th>
+                        <th className={headerClass}>SOAL</th>
+                        <th className={headerClass}>TERAKHIR DIUBAH</th>
+                        <th className={`${headerClass} text-center`}>AKSI</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {draft.length > 0 ? (
+                        draft.map((item) => (
+                            <DraftSoalDashboard key={item.id} draft={item} />
+                        ))
+                    ) : (
+                        <tr>
+                            <td
+                                className="px-3 py-8 text-center text-sm text-slate-500"
+                                colSpan={5}
+                            >
+                                Belum ada draft soal.
+                            </td>
+                        </tr>
+                    )}
+                </tbody>
+            </table>
+        </DashboardTableShell>
     );
 }

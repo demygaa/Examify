@@ -1,6 +1,7 @@
 import { randomInt } from "node:crypto";
 import { Prisma } from "@/src/generated/prisma/client";
 import { prisma } from "@/src/lib/prisma";
+import { denganRetryP2034 } from "@/src/lib/prisma-retry";
 import type { UjianKartuData } from "@/src/lib/ujian-types";
 
 export const ujianKartuInclude = {
@@ -74,48 +75,51 @@ export async function jalankanTransisiUjianOtomatis(pembuatId?: string) {
 
     const kadaluarsaIds = kadaluarsa.map((item) => item.id);
 
-    await prisma.$transaction(async (tx) => {
-        if (kadaluarsaIds.length > 0) {
-            await tx.bankSoal.updateMany({
-                where: { id: { in: kadaluarsaIds } },
-                data: { status: "SELESAI", token: null },
-            });
+    await denganRetryP2034(() =>
+        prisma.$transaction(async (tx) => {
+            if (kadaluarsaIds.length > 0) {
+                await tx.bankSoal.updateMany({
+                    where: { id: { in: kadaluarsaIds } },
+                    data: { status: "SELESAI", token: null },
+                });
 
-            await tx.pesertaUjian.updateMany({
-                where: {
-                    bankSoalId: { in: kadaluarsaIds },
-                    status: "MENGERJAKAN",
-                },
-                data: {
-                    status: "SELESAI",
-                    selesaiAt: sekarang,
-                },
-            });
-        }
+                await tx.pesertaUjian.updateMany({
+                    where: {
+                        bankSoalId: { in: kadaluarsaIds },
+                        status: "MENGERJAKAN",
+                    },
+                    data: {
+                        status: "SELESAI",
+                        selesaiAt: sekarang,
+                        alasanSelesai: "WAKTU_HABIS",
+                    },
+                });
+            }
 
-        for (const item of siapDimulai) {
-            await tx.bankSoal.update({
-                where: { id: item.id },
-                data: {
-                    status: "BERLANGSUNG",
-                    token: tokenUjian.get(item.id)!,
-                },
-            });
-        }
+            for (const item of siapDimulai) {
+                await tx.bankSoal.update({
+                    where: { id: item.id },
+                    data: {
+                        status: "BERLANGSUNG",
+                        token: tokenUjian.get(item.id)!,
+                    },
+                });
+            }
 
-        await tx.aktivitasLog.createMany({
-            data: [
-                ...kadaluarsa.map((item) => ({
-                    userId: item.pembuatId,
-                    aktivitas: `Ujian ditutup otomatis: ${item.judul}`,
-                })),
-                ...siapDimulai.map((item) => ({
-                    userId: item.pembuatId,
-                    aktivitas: `Ujian dimulai otomatis: ${item.judul}`,
-                })),
-            ],
-        });
-    });
+            await tx.aktivitasLog.createMany({
+                data: [
+                    ...kadaluarsa.map((item) => ({
+                        userId: item.pembuatId,
+                        aktivitas: `Ujian ditutup otomatis: ${item.judul}`,
+                    })),
+                    ...siapDimulai.map((item) => ({
+                        userId: item.pembuatId,
+                        aktivitas: `Ujian dimulai otomatis: ${item.judul}`,
+                    })),
+                ],
+            });
+        })
+    );
 }
 
 const KARAKTER_TOKEN = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";

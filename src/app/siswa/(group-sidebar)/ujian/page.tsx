@@ -1,24 +1,40 @@
 import HeaderUjian from "@/src/components/siswa/ujian/HeaderUjian";
-import FilterTime from "@/src/components/siswa/ujian/FilterTime";
+import FilterTimeNav from "@/src/components/siswa/ujian/FilterTimeNav";
 import ExamPresent from "@/src/components/siswa/ujian/ExamPresent";
 import ExamToday from "@/src/components/siswa/ujian/ExamToday";
 import ExamifyCard from "@/src/components/siswa/ujian/ExamifyCard";
 import FinishBook from "@/src/components/siswa/ujian/FinishBook";
+import { getDashboardStatistikSiswa } from "@/src/lib/dashboard-siswa-server";
+import { persentase } from "@/src/lib/monitoring";
 import { getSiswaProfile } from "@/src/lib/session";
-import { getUjianBerlangsungSiswa } from "@/src/lib/siswa-ujian";
+import {
+    getUjianSiswa,
+    type StatusFilterUjianSiswa,
+} from "@/src/lib/siswa-ujian";
 import { jalankanTransisiUjianOtomatis } from "@/src/lib/status-ujian";
 
 type RouteProps = {
-    searchParams: Promise<{ error?: string; selesai?: string }>;
+    searchParams: Promise<{
+        error?: string;
+        selesai?: string;
+        status?: string;
+    }>;
 };
 
 export default async function UjianPage({ searchParams }: RouteProps) {
     const profile = await getSiswaProfile();
-    const { error, selesai } = await searchParams;
+    const { error, selesai, status } = await searchParams;
 
     await jalankanTransisiUjianOtomatis();
 
-    const exams = await getUjianBerlangsungSiswa(profile);
+    const statusFilter: StatusFilterUjianSiswa =
+        status === "ongoing" || status === "upcoming" ? status : "all";
+
+    const [exams, statistik] = await Promise.all([
+        getUjianSiswa(profile, { status: statusFilter }),
+        getDashboardStatistikSiswa(profile),
+    ]);
+    const kehadiran = `${persentase(statistik.dikerjakan, statistik.tersedia)}%`;
 
     return (
         <div>
@@ -42,7 +58,10 @@ export default async function UjianPage({ searchParams }: RouteProps) {
                 </p>
             )}
             <div className="flex justify-start sm:justify-end mb-4">
-                <FilterTime
+                <FilterTimeNav
+                    error={error}
+                    selesai={selesai}
+                    value={statusFilter}
                     options={[
                         {
                             label: "Semua",
@@ -65,11 +84,11 @@ export default async function UjianPage({ searchParams }: RouteProps) {
                         title="UJIAN HARI INI"
                         jumlah={exams.length}
                         nextMapel={exams[0]?.mapel ?? "-"}
-                        time="Hari ini"
+                        time={exams[0]?.schedule ?? "-"}
                     />
                 </div>
                 <div className="flex w-full lg:w-1/2">
-                    <ExamPresent present="100%" />
+                    <ExamPresent present={kehadiran} />
                 </div>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 gap-4 mt-4">
@@ -93,7 +112,7 @@ export default async function UjianPage({ searchParams }: RouteProps) {
                     ))
                 )}
             </div>
-            <FinishBook />
+            {exams.length === 0 && <FinishBook />}
         </div>
     );
 }

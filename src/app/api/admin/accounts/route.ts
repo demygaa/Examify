@@ -1,8 +1,18 @@
 import { prisma } from "@/src/lib/prisma";
 import { NextResponse } from "next/server";
 import { hashPassword } from "@/src/lib/auth";
+import { getAdminUser } from "@/src/lib/session";
 
 export async function GET() {
+    const admin = await getAdminUser();
+
+    if (!admin) {
+        return NextResponse.json(
+            { success: false, message: "Tidak memiliki akses" },
+            { status: 401 }
+        );
+    }
+
     try {
         const users = await prisma.user.findMany({
             omit: { password: true }, // hash password tidak boleh dikirim ke browser
@@ -41,7 +51,7 @@ export async function GET() {
                 lastLogin: u.lastLogin,
                 createdAt: u.createdAt,
                 nama: u.siswa?.nama ?? u.karyawan?.nama ?? null,
-                nis: u.siswa?.nis ?? null,
+                nisn: u.siswa?.nis ?? null,
                 nip: u.karyawan?.nip ?? null,
                 kelas: kelas?.kodeKelas ?? null,
                 jurusan: kelas?.jurusan.nama ?? null,
@@ -61,10 +71,20 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+    const admin = await getAdminUser();
+
+    if (!admin) {
+        return NextResponse.json(
+            { success: false, message: "Tidak memiliki akses" },
+            { status: 401 }
+        );
+    }
+
     try {
         const body = await request.json();
 
-        const { nama, role, password, nip, prodi, nis, kelas, username } = body;
+        const { nama, role, password, nip, prodi, username } = body;
+        const nisn = body.nisn ?? body.nis;
 
         // ===== Validasi umum =====
         if (!nama || !role || !password) {
@@ -90,7 +110,7 @@ export async function POST(request: Request) {
             where: { isActive: true },
         });
 
-        if ((role === "SISWA" || role === "GURU") && !tahunAjaranAktif) {
+        if (role === "GURU" && !tahunAjaranAktif) {
             return NextResponse.json(
                 { success: false, message: "Belum ada tahun ajaran aktif" },
                 { status: 400 }
@@ -98,26 +118,14 @@ export async function POST(request: Request) {
         }
 
         if (role === "SISWA") {
-            if (!nis || !kelas) {
+            if (!nisn) {
                 return NextResponse.json(
-                    { success: false, message: "NIS dan kelas wajib diisi" },
+                    { success: false, message: "NISN wajib diisi" },
                     { status: 400 }
                 );
             }
 
-            const kelasAda = await prisma.kelas.findUnique({
-                where: { id: kelas },
-            });
-
-            if (!kelasAda) {
-                return NextResponse.json(
-                    { success: false, message: "Kelas tidak ditemukan" },
-                    { status: 400 }
-                );
-            }
-
-            loginUsername = String(nis).trim();
-            tahunAjaranId = tahunAjaranAktif!.id;
+            loginUsername = String(nisn).trim();
         }
 
         if (role === "GURU") {
@@ -197,12 +205,6 @@ export async function POST(request: Request) {
                               create: {
                                   nama,
                                   nis: loginUsername,
-                                  riwayatKelas: {
-                                      create: {
-                                          kelasId: kelas,
-                                          tahunAjaranId,
-                                      },
-                                  },
                               },
                           }
                         : undefined,
@@ -245,10 +247,12 @@ export async function POST(request: Request) {
             { status: 201 }
         );
     } catch (error) {
-        // P2002 = melanggar @unique (username / NIS / NIP sudah terdaftar)
         if ((error as { code?: string }).code === "P2002") {
             return NextResponse.json(
-                { success: false, message: "NIS/NIP/Username sudah terdaftar" },
+                {
+                    success: false,
+                    message: "NISN/NIP/Username sudah terdaftar",
+                },
                 { status: 409 }
             );
         }

@@ -1,6 +1,7 @@
 import { prisma } from "@/src/lib/prisma";
 import { NextResponse } from "next/server";
 import { hashPassword } from "@/src/lib/auth";
+import { getAdminUser } from "@/src/lib/session";
 
 function getErrorCode(error: unknown): string | undefined {
     if (typeof error === "object" && error !== null && "code" in error) {
@@ -15,6 +16,15 @@ export async function GET(
     _request: Request,
     { params }: { params: Promise<{ id: string }> }
 ) {
+    const admin = await getAdminUser();
+
+    if (!admin) {
+        return NextResponse.json(
+            { success: false, message: "Tidak memiliki akses" },
+            { status: 401 }
+        );
+    }
+
     try {
         const { id } = await params;
 
@@ -67,7 +77,7 @@ export async function GET(
                 status: user.status,
                 nama: user.siswa?.nama ?? user.karyawan?.nama ?? "",
                 nip: user.karyawan?.nip ?? "",
-                nis: user.siswa?.nis ?? "",
+                nisn: user.siswa?.nis ?? "",
                 kelasId: kelas?.id ?? "",
                 kelasKode: kelas?.kodeKelas ?? "",
                 jurusan: kelas?.jurusan.nama ?? "",
@@ -101,11 +111,20 @@ export async function PATCH(
     request: Request,
     { params }: { params: Promise<{ id: string }> }
 ) {
+    const admin = await getAdminUser();
+
+    if (!admin) {
+        return NextResponse.json(
+            { success: false, message: "Tidak memiliki akses" },
+            { status: 401 }
+        );
+    }
+
     try {
         const { id } = await params;
         const body = await request.json();
 
-        const { nama, password, nip, mapelIds, kelas } = body;
+        const { nama, password, nip, mapelIds } = body;
 
         if (!nama || typeof nama !== "string" || !nama.trim()) {
             return NextResponse.json(
@@ -215,31 +234,6 @@ export async function PATCH(
                     where: { id: user.siswa.id },
                     data: { nama: nama.trim() },
                 });
-
-                if (kelas) {
-                    const tahunAjaran = await tx.tahunAjaran.findFirst({
-                        where: { isActive: true },
-                    });
-
-                    if (!tahunAjaran) {
-                        throw new Error("Belum ada tahun ajaran aktif");
-                    }
-
-                    await tx.siswaKelas.upsert({
-                        where: {
-                            siswaId_tahunAjaranId: {
-                                siswaId: user.siswa.id,
-                                tahunAjaranId: tahunAjaran.id,
-                            },
-                        },
-                        update: { kelasId: String(kelas) },
-                        create: {
-                            siswaId: user.siswa.id,
-                            kelasId: String(kelas),
-                            tahunAjaranId: tahunAjaran.id,
-                        },
-                    });
-                }
             }
         });
 
@@ -269,6 +263,15 @@ export async function DELETE(
     _request: Request,
     { params }: { params: Promise<{ id: string }> }
 ) {
+    const admin = await getAdminUser();
+
+    if (!admin) {
+        return NextResponse.json(
+            { success: false, message: "Tidak memiliki akses" },
+            { status: 401 }
+        );
+    }
+
     try {
         const { id } = await params;
 

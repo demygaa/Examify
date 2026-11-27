@@ -1,10 +1,9 @@
 import React from "react";
-import Image from "next/image";
 import { type LucideIcon } from "lucide-react";
 
 type StatisticCardProps = {
     title: string,
-    value: string,
+    value: string | number,
     icon: LucideIcon;
     className?: string,
 };

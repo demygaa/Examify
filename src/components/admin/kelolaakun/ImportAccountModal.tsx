@@ -43,8 +43,8 @@ const ROLE_INFO: Record<
 > = {
     SISWA: {
         label: "Siswa",
-        columns: "nama, nis, kelas, password",
-        hint: "Kelas diisi kode kelas, contoh X-RPL-1. NIS menjadi username login.",
+        columns: "nama, nisn, password",
+        hint: "NISN menjadi username login. Penempatan kelas dilakukan di menu Kelas.",
     },
     GURU: {
         label: "Guru",
@@ -294,7 +294,7 @@ export default function ImportAccountModal({ onClose, onSuccess }: Props) {
                                         <th className="px-3 py-2">Baris</th>
                                         <th className="px-3 py-2">Nama</th>
                                         <th className="px-3 py-2">
-                                            NIS/NIP/Username
+                                            NISN/NIP/Username
                                         </th>
                                         <th className="px-3 py-2">Status</th>
                                         <th className="px-3 py-2">

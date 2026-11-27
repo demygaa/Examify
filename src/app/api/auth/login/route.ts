@@ -24,7 +24,8 @@ export async function POST(request: Request) {
             return NextResponse.json(
                 {
                     success: false,
-                    message: "NIS/NIP/Username, password, dan role wajib diisi",
+                    message:
+                        "NISN/NIP/Username, password, dan role wajib diisi",
                 },
                 { status: 400 }
             );
@@ -76,7 +77,7 @@ export async function POST(request: Request) {
             return NextResponse.json(
                 {
                     success: false,
-                    message: "NIS/NIP/Username tidak ditemukan",
+                    message: "NISN/NIP/Username tidak ditemukan",
                 },
                 { status: 401 }
             );
@@ -127,7 +128,7 @@ export async function POST(request: Request) {
                 identifier: user.siswa.nis,
                 extra: kelas
                     ? `${kelas.tingkat} ${kelas.jurusan.nama}`
-                    : undefined,
+                    : "Belum punya kelas",
             };
         } else if (role === "GURU" && user.karyawan) {
             profile = {

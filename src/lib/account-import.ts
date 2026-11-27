@@ -11,7 +11,6 @@ export type RawImportRow = {
 
 export type ImportLookups = {
     tahunAjaranId: string | null;
-    kelasByKode: Map<string, string>;
     mapelByKode: Map<string, string>;
     mapelByNama: Map<string, string[]>;
     existingIdentifiers: Set<string>;
@@ -33,12 +32,12 @@ const HEADER_ALIASES: Record<string, string> = {
     name: "nama",
     nama_lengkap: "nama",
     nama_lengkap_pengguna: "nama",
-    nis: "nis",
-    nomor_induk_siswa: "nis",
+    nisn: "nisn",
+    nis: "nisn",
+    nomor_induk_siswa: "nisn",
+    nomor_induk_siswa_nasional: "nisn",
     nip: "nip",
     nomor_induk_pegawai: "nip",
-    kelas: "kelas",
-    kode_kelas: "kelas",
     mapel: "mapel",
     mata_pelajaran: "mapel",
     username: "username",
@@ -50,22 +49,21 @@ const HEADER_ALIASES: Record<string, string> = {
 };
 
 export const REQUIRED_HEADERS: Record<ImportRole, string[]> = {
-    SISWA: ["nama", "nis", "kelas", "password"],
+    SISWA: ["nama", "nisn", "password"],
     GURU: ["nama", "nip", "mapel", "password"],
     ADMIN: ["nama", "username", "password"],
 };
 
 const TEMPLATE_SAMPLES: Record<ImportRole, string[]> = {
-    SISWA: ["Budi Santoso", "2024002", "X-RPL-1", "rahasia123"],
+    SISWA: ["Budi Santoso", "2024002", "rahasia123"],
     GURU: ["Siti Aminah", "19870101", "MAT, BIN", "rahasia123"],
     ADMIN: ["Admin TU", "admin2", "rahasia123"],
 };
 
 const HEADER_DESCRIPTIONS: Record<string, string> = {
     nama: "Nama lengkap pengguna",
-    nis: "Nomor Induk Siswa, dipakai sebagai username login",
+    nisn: "Nomor Induk Siswa Nasional, dipakai sebagai username login",
     nip: "Nomor Induk Pegawai, dipakai sebagai username login",
-    kelas: "Kode kelas, contoh X-RPL-1",
     mapel: "Kode atau nama mapel, pisahkan dengan koma. Contoh: MAT, BIN",
     username: "Username login admin",
     password: "Password akun",
@@ -202,28 +200,18 @@ export async function parseImportFile(
 }
 
 export async function loadImportLookups(): Promise<ImportLookups> {
-    const [tahunAjaran, kelas, mapel, users, siswa, karyawan] =
-        await Promise.all([
-            prisma.tahunAjaran.findFirst({
-                where: { isActive: true },
-                select: { id: true },
-            }),
-            prisma.kelas.findMany({
-                select: { id: true, kodeKelas: true },
-            }),
-            prisma.mataPelajaran.findMany({
-                select: { id: true, kode: true, nama: true },
-            }),
-            prisma.user.findMany({ select: { username: true } }),
-            prisma.siswa.findMany({ select: { nis: true } }),
-            prisma.karyawan.findMany({ select: { nip: true } }),
-        ]);
-
-    const kelasByKode = new Map<string, string>();
-
-    kelas.forEach((item) => {
-        kelasByKode.set(item.kodeKelas.toUpperCase(), item.id);
-    });
+    const [tahunAjaran, mapel, users, siswa, karyawan] = await Promise.all([
+        prisma.tahunAjaran.findFirst({
+            where: { isActive: true },
+            select: { id: true },
+        }),
+        prisma.mataPelajaran.findMany({
+            select: { id: true, kode: true, nama: true },
+        }),
+        prisma.user.findMany({ select: { username: true } }),
+        prisma.siswa.findMany({ select: { nis: true } }),
+        prisma.karyawan.findMany({ select: { nip: true } }),
+    ]);
 
     const mapelByKode = new Map<string, string>();
     const mapelByNama = new Map<string, string[]>();
@@ -253,7 +241,6 @@ export async function loadImportLookups(): Promise<ImportLookups> {
 
     return {
         tahunAjaranId: tahunAjaran?.id ?? null,
-        kelasByKode,
         mapelByKode,
         mapelByNama,
         existingIdentifiers,
@@ -308,22 +295,10 @@ export function validateImportRows(
         let identifier = "";
 
         if (role === "SISWA") {
-            identifier = get("nis");
+            identifier = get("nisn");
 
             if (!identifier) {
-                errors.push("NIS wajib diisi");
-            }
-
-            const kelasKode = get("kelas");
-
-            if (!kelasKode) {
-                errors.push("Kelas wajib diisi");
-            } else if (!lookups.kelasByKode.has(kelasKode.toUpperCase())) {
-                errors.push(`Kelas tidak ditemukan: ${kelasKode}`);
-            }
-
-            if (!lookups.tahunAjaranId) {
-                errors.push("Belum ada tahun ajaran aktif");
+                errors.push("NISN wajib diisi");
             }
         } else if (role === "GURU") {
             identifier = get("nip");
@@ -384,7 +359,7 @@ export function validateImportRows(
 
             if (lookups.existingIdentifiers.has(key)) {
                 errors.push(
-                    `NIS/NIP/Username sudah terdaftar: ${identifier}`
+                    `NISN/NIP/Username sudah terdaftar: ${identifier}`
                 );
             } else if (seenIdentifiers.has(key)) {
                 errors.push(`Duplikat dalam file: ${identifier}`);
@@ -414,28 +389,17 @@ export async function createImportedAccount(
     const hashedPassword = await hashPassword(get("password"));
 
     if (role === "SISWA") {
-        const nis = get("nis");
-        const kelasId = lookups.kelasByKode.get(get("kelas").toUpperCase());
-
-        if (!kelasId || !lookups.tahunAjaranId) {
-            throw new ImportError("Data kelas atau tahun ajaran tidak valid");
-        }
+        const nisn = get("nisn");
 
         return prisma.user.create({
             data: {
-                username: nis,
+                username: nisn,
                 password: hashedPassword,
                 role: "SISWA",
                 siswa: {
                     create: {
                         nama,
-                        nis,
-                        riwayatKelas: {
-                            create: {
-                                kelasId,
-                                tahunAjaranId: lookups.tahunAjaranId,
-                            },
-                        },
+                        nis: nisn,
                     },
                 },
             },

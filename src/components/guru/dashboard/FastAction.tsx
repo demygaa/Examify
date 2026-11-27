@@ -35,7 +35,7 @@ export default function FastAction() {
                 </Link>
             </div>
             <div className="bg-white items-center justify-center border border-slate-300 rounded-xl p-3 sm:p-4 shadow-sm">
-                <Link href={'/guru/tambah'} className="relativ items-center flex flex-col gap-2">
+                <Link href={'/guru/monitoring'} className="relativ items-center flex flex-col gap-2">
                     <Eye
                         size={24}
                         className="text-black p-1 rounded-xl"

@@ -9,17 +9,20 @@ type FilterOption = {
 
 type FilterTime = {
     options: FilterOption[];
+    value?: string;
     onChange?: (value: string) => void;
 };
 
 export default function ExamFilter({
     options,
+    value,
     onChange,
 }: FilterTime) {
-    const [active, setActive] = useState(options[0]?.value);
+    const [internalValue, setInternalValue] = useState(options[0]?.value);
+    const active = value ?? internalValue;
 
     const handleChange = (value: string) => {
-        setActive(value);
+        setInternalValue(value);
         onChange?.(value);
     };
 
