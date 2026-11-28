@@ -111,9 +111,10 @@ model User {
   createdAt DateTime   @default(now())
   updatedAt DateTime   @updatedAt
 
-  siswa    Siswa?
-  karyawan Karyawan?
-  laporan  Laporan[]
+  siswa          Siswa?
+  karyawan       Karyawan?
+  laporan        Laporan[]
+  aktivitasSiswa AktivitasSiswa[]
 }
 
 model Siswa {
@@ -428,6 +429,18 @@ model AktivitasLog {
   @@index([createdAt])
 }
 
+model AktivitasSiswa {
+  id        String   @id @default(cuid())
+  userId    String
+  aktivitas String   @db.Text
+  tanggal   DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+  @@index([tanggal])
+}
+
 model JawabanSiswa {
   id             String        @id @default(cuid())
   pesertaUjianId String
@@ -493,7 +506,7 @@ model Pengumuman {
   pembuatId  String
   createdAt  DateTime @default(now())
 
-  bankSoal BankSoal  @relation(fields: [bankSoalId], references: [id], onDelete: Cascade)
+  bankSoal BankSoal @relation(fields: [bankSoalId], references: [id], onDelete: Cascade)
   pembuat  Karyawan @relation(fields: [pembuatId], references: [id])
 
   @@index([bankSoalId, createdAt])

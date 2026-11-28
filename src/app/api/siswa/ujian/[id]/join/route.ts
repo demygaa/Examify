@@ -1,6 +1,7 @@
 import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 import { prisma } from "@/src/lib/prisma";
+import { catatAktivitasSiswa } from "@/src/lib/aktivitas-siswa";
 import { getSiswaProfile } from "@/src/lib/session";
 import { jalankanTransisiUjianOtomatis } from "@/src/lib/status-ujian";
 
@@ -122,6 +123,12 @@ export async function POST(request: Request, { params }: RouteContext) {
                 terakhirAktifAt: sekarang,
                 alasanSelesai: null,
             },
+        });
+
+        await catatAktivitasSiswa({
+            userId: profile.userId,
+            aktivitas: `Mengerjakan ujian: ${bankSoal.judul}`,
+            tanggal: sekarang,
         });
 
         revalidatePath(`/siswa/ujian/${id}/pengerjaan`);

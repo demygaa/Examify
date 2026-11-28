@@ -9,6 +9,7 @@ import {
     School,
     HelpCircle,
     CalendarRange,
+    Send,
 } from "lucide-react";
 
 export const sidebarMenus = {
@@ -28,7 +29,11 @@ export const sidebarMenus = {
             href: "/siswa/history",
             icon: History,
         },
-        
+        {
+            label: "Laporan",
+            href: "/siswa/laporan",
+            icon: Send,
+        },
     ],
 
     Guru: [
@@ -56,6 +61,11 @@ export const sidebarMenus = {
             label: "Riwayat Ujian",
             href: "/guru/history",
             icon: History,
+        },
+        {
+            label: "Laporan",
+            href: "/guru/laporan",
+            icon: Send,
         },
 
     ],

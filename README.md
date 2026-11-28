@@ -2,7 +2,7 @@
 
 Aplikasi ujian online berbasis **Next.js 16 (App Router)** dengan tiga peran: **Admin**, **Guru**, dan **Siswa**. Data tersimpan di MariaDB/MySQL melalui Prisma 7 + `@prisma/adapter-mariadb`.
 
-Ringkasan progres terkini ada di [`progres.md`](./progres.md). Estimasi penyelesaian saat ini **~91%**.
+Ringkasan progres terkini ada di [`progres.md`](./progres.md). Estimasi penyelesaian fitur saat ini **~100%** (test otomatis dan cleanup teknis tetap dicatat sebagai utang).
 
 ## Status fitur
 
@@ -15,8 +15,11 @@ Ringkasan progres terkini ada di [`progres.md`](./progres.md). Estimasi penyeles
 | Guru: koreksi esai AI (Groq) + override skor manual | Selesai |
 | Siswa: daftar ujian, join token, pengerjaan (soal/timer/navigasi/progres dari DB) | Selesai |
 | Siswa: jawaban tersimpan & submit | Selesai |
-| Siswa: riwayat real-data | Selesai |
-| Siswa: halaman hasil/koreksi, laporan user, test otomatis | Belum tuntas |
+| Siswa: riwayat real-data (tanpa halaman hasil, sesuai desain) | Selesai |
+| Siswa: laporan & aktivitas 5 terakhir di dashboard | Selesai |
+| Guru: laporan & admin: kelola laporan | Selesai |
+| Verifikasi manual lint/typecheck/build + uji alur oleh user | Selesai |
+| Test otomatis | Belum ada (di luar scope fitur) |
 
 ## Teknologi
 
@@ -25,7 +28,7 @@ Ringkasan progres terkini ada di [`progres.md`](./progres.md). Estimasi penyeles
 - Prisma `^7.10.0` + `@prisma/adapter-mariadb`
 - JWT (`jsonwebtoken`) + `bcryptjs`, `exceljs`, `systeminformation`, `lucide-react`
 - `openai` sebagai client Groq untuk penilaian esai (`baseURL: https://api.groq.com/openai/v1`)
-- ESLint `^9` + `eslint-config-next`; 55 route handler (52 `.ts`, 3 `.js` lama)
+- ESLint `^9` + `eslint-config-next`; 59 route handler (56 `.ts`, 3 `.js` lama)
 
 ## Fitur utama
 
@@ -45,6 +48,7 @@ Ringkasan progres terkini ada di [`progres.md`](./progres.md). Estimasi penyeles
 - Riwayat ujian real-data: filter, statistik, distribusi nilai, tabel peserta, dan export PDF/Excel.
 - Detail hasil: tab peserta dengan ikon eye menuju **halaman penuh** detail jawaban peserta (sidebar tetap tampil, bukan modal), lengkap dengan pencarian, jawaban siswa, kunci, skor AI, dan input skor per soal.
 - Koreksi esai: tab **Esai** untuk penilaian batch via Groq plus override skor manual; jawaban non-esai tetap memakai penilaian otomatis bawaan.
+- `/guru/laporan`: kirim laporan sendiri, lihat riwayat own-scoped, dan pantau statusnya; admin mengelola semua laporan di `/admin/kelolalaporan`.
 
 ### Siswa
 - Header profil mengikuti akun yang login (nama, kelas, tahun ajaran).
@@ -55,7 +59,9 @@ Ringkasan progres terkini ada di [`progres.md`](./progres.md). Estimasi penyeles
 - Kunci jawaban, rubrik, dan pembahasan **tidak dikirim** ke browser saat pengerjaan.
 - Heartbeat 15 detik dan pencatatan pelanggaran (pindah tab / keluar fullscreen) mengisi monitoring guru secara live.
 - Pengumuman guru muncul sebagai popup ringan di halaman pengerjaan (polling 5 detik, bisa ditutup, tidak menghentikan pengerjaan).
-- Riwayat `/siswa/history` memakai data DB (statistik, filter mapel, nilai berbobot), dengan halaman `/siswa/history/notdone` untuk ujian belum diselesaikan.
+- Riwayat `/siswa/history` memakai data DB (statistik, filter mapel, nilai berbobot), dengan halaman `/siswa/history/notdone` untuk ujian belum diselesaikan. Siswa sengaja tidak diberi halaman hasil/koreksi terpisah; riwayat adalah tampilan final.
+- `/siswa/laporan` dan tombol **Laporan** saat pengerjaan mengirim laporan ke admin; riwayatnya own-scoped dengan status `PENDING`/`PROSES`/`SELESAI`.
+- Kartu **Aktivitas Terbaru** menampilkan 5 kegiatan terakhir langsung dari tabel `AktivitasSiswa`: login, logout, mengerjakan ujian, selesai ujian, pelanggaran, kirim laporan, dan ujian ditutup sistem.
 
 ## Prasyarat
 
@@ -117,19 +123,22 @@ Buka `http://localhost:3000`. Tidak ada registrasi publik; akun dibuat oleh admi
 
 ```text
 src/app/                       halaman & route handler (App Router)
-  api/admin/                   API modul admin
-  api/auth/                    login, logout, me
+  api/admin/                   API modul admin (termasuk kelola laporan)
+  api/auth/                    login, logout (catat aktivitas siswa), me
   api/guru/banksoal/           CRUD bank soal & upload gambar
   api/guru/history/            riwayat, export, koreksi AI, override & detail jawaban
+  api/guru/laporan/            laporan own-scoped guru
   api/guru/monitoring/         monitoring live + detail peserta
   api/guru/ujian/              jadwal, start/stop, pengumuman, pelanggaran
-  api/siswa/ujian/[id]/        join, autosave, submit, heartbeat, pengumuman
-  siswa/                       dashboard, daftar ujian, portal, pengerjaan, history
-  guru/                        bank soal, ujian, monitoring, history + detail jawaban
+  api/siswa/laporan/           laporan own-scoped siswa
+  api/siswa/ujian/[id]/        join, autosave, submit, heartbeat, pengumuman, pelanggaran
+  siswa/                       dashboard, daftar ujian, portal, pengerjaan, history, laporan
+  guru/                        bank soal, ujian, monitoring, history + detail jawaban, laporan
   admin/                       seluruh modul admin
+src/components/laporan/        form, riwayat, dan layout laporan bersama
 src/components/guru/riwayatujian/ detail hasil, koreksi esai, jawaban peserta
 src/lib/grading/               rubrik, penilaian esai Groq, umpan balik, nilai berbobot
-src/lib/                       session, auth, prisma, status ujian, helper siswa/guru
+src/lib/                       session, auth, prisma, status ujian, laporan, aktivitas siswa
 prisma/schema.prisma           model database
 prisma/migrations/             riwayat migrasi
 src/generated/prisma/          generated Prisma Client
@@ -140,6 +149,8 @@ Helper penting:
 - `src/lib/siswa-ujian.ts` → `getUjianBerlangsungSiswa()`, dipakai bersama dashboard dan daftar ujian siswa.
 - `src/lib/riwayat-ujian-server.ts` → rekap nilai, detail esai, dan detail jawaban peserta.
 - `src/lib/grading/nilai-ujian.ts` → `nilaiBerbobot()`, satu-satunya sumber formula nilai akhir.
+- `src/lib/laporan-server.ts` → handler laporan own-scoped untuk siswa/guru.
+- `src/lib/aktivitas-siswa.ts` → `catatAktivitasSiswa()`, penulis ke tabel `AktivitasSiswa`.
 
 ## Rute utama
 
@@ -148,6 +159,7 @@ Helper penting:
 | `/` | Login siswa/guru |
 | `/login/admin` | Login admin |
 | `/admin` | Dashboard admin |
+| `/admin/kelolalaporan` | Kelola semua laporan siswa/guru |
 | `/admin/tahunajaran` | Kelola tahun ajaran & promosi |
 | `/guru` | Dashboard guru |
 | `/guru/banksoal` | Kelola bank soal |
@@ -157,12 +169,14 @@ Helper penting:
 | `/guru/history` | Riwayat ujian & export |
 | `/guru/history/detailhasil/[ujianId]` | Detail hasil, tab peserta/esai |
 | `/guru/history/detailhasil/[ujianId]/peserta/[pesertaUjianId]` | Detail jawaban peserta (halaman penuh, sidebar tetap) |
+| `/guru/laporan` | Laporan own-scoped guru |
 | `/siswa` | Dashboard siswa |
 | `/siswa/ujian` | Daftar ujian berlangsung |
 | `/siswa/ujian/[ujianId]` | Portal token ujian |
 | `/siswa/ujian/[ujianId]/pengerjaan` | Halaman pengerjaan |
 | `/siswa/history` | Riwayat ujian siswa |
 | `/siswa/history/notdone` | Ujian belum diselesaikan |
+| `/siswa/laporan` | Laporan own-scoped siswa |
 | `/maintenance` | Halaman mode maintenance |
 
 ## Alur ujian siswa
@@ -173,7 +187,8 @@ Helper penting:
 4. Server memvalidasi token, status ujian, waktu, dan kelas sebelum membuat `PesertaUjian`.
 5. Halaman pengerjaan menampilkan soal dari database, timer, navigasi, dan progres.
 6. Tombol "Selesai" meminta konfirmasi lalu kembali ke daftar ujian dengan banner selesai.
-7. Hasil dapat dilihat di `/siswa/history`; umpan balik esai belum tampil di sisi siswa meski sudah dihitung di sisi guru.
+7. Ringkasan akhir dapat dilihat di `/siswa/history`; sesuai desain, siswa tidak mendapat halaman hasil/koreksi terpisah meski umpan balik esai dihitung di sisi guru.
+8. Aktivitas penting (login, logout, mengerjakan ujian, selesai, pelanggaran, kirim laporan) tercatat di `AktivitasSiswa` dan 5 terakhir tampil di dashboard.
 
 ## Catatan penting
 
@@ -181,10 +196,11 @@ Helper penting:
 - Bobot bersifat **per soal**, bukan bobot global ujian. Nilai akhir = `Σ(skor jawaban × bobot soal) / Σ(bobot jawaban)`; KKM `75`.
 - Skor objektif tetap dihitung otomatis oleh `simpanJawaban`. Penilaian AI hanya menyentuh `ESAI` dan menulis `skorAi` (persentase `0-100`), `umpanBalikAi` (JSON string), serta `statusKoreksi`.
 - Override guru tersedia untuk semua tipe soal di halaman detail jawaban peserta; untuk esai juga tersedia input persentase di tab **Esai**. Keduanya menandai `DIVERIFIKASI_GURU`.
-- Halaman hasil/koreksi sisi siswa belum tersedia, jadi `umpanBalikAi` baru terlihat oleh guru.
+- Sesuai desain, siswa hanya melihat ringkasan di `/siswa/history`; `umpanBalikAi` tetap terlihat oleh guru. Ini dianggap final, bukan utang fitur.
 - Auto start/close ujian bersifat lazy (berjalan saat halaman/API terkait diakses), bukan cron job.
 - Upload gambar soal tersimpan di storage lokal.
-- Riwayat guru/siswa, dashboard, dan monitoring sudah real-data; tidak ada data contoh lagi.
+- Riwayat guru/siswa, dashboard, monitoring, laporan, dan aktivitas siswa sudah real-data; tidak ada data contoh lagi.
+- `AktivitasSiswa` menyimpan `id`, `userId`, `aktivitas`, dan `tanggal`; dashboard mengambil 5 baris terakhir milik akun yang login.
 - `npm run lint` lolos dengan 0 error dan 3 warning unused import/variable lama.
 
 ## Verifikasi
@@ -195,4 +211,4 @@ npx tsc --noEmit
 npm run build
 ```
 
-Hasil terakhir: lint **0 error** (3 warning lama), TypeScript **lolos**, dan build **lolos** dengan 48 halaman statis plus rute dinamis. Penilaian AI belum diuji live dari UI; gunakan `script/tes-groq.mjs` sebagai referensi kredensial/format respons.
+Hasil terakhir: lint **0 error** (3 warning lama), TypeScript **lolos**, dan build **lolos** dengan 52 halaman statis plus rute dinamis. Alur utama, penilaian AI, dan laporan sudah diuji manual oleh user; `script/tes-groq.mjs` tetap tersedia sebagai referensi kredensial/format respons. Test otomatis belum dibuat.

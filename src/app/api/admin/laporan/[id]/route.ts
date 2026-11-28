@@ -1,17 +1,12 @@
 import { prisma } from "@/src/lib/prisma";
 import { NextResponse } from "next/server";
 import type { KategoriLaporan, StatusLaporan } from "@/src/generated/prisma/client";
+import { kategoriLaporanLabel } from "@/src/lib/laporan";
 
 function roleLabel(role: string): string {
     if (role === "ADMIN") return "Admin";
     if (role === "GURU") return "Guru";
     return "Siswa";
-}
-
-function kategoriLabel(k: KategoriLaporan): string {
-    if (k === "AKUN") return "Akun";
-    if (k === "SERVER") return "Server";
-    return "Ujian";
 }
 
 function serialize(laporan: {
@@ -28,7 +23,7 @@ function serialize(laporan: {
         id: laporan.id,
         laporan: laporan.judul,
         isi: laporan.isi ?? "",
-        kategori: kategoriLabel(laporan.kategori),
+        kategori: kategoriLaporanLabel(laporan.kategori),
         status: laporan.status,
         dikirim: laporan.user.username,
         role: roleLabel(laporan.user.role),

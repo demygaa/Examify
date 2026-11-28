@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/src/lib/prisma";
+import { catatAktivitasSiswa } from "@/src/lib/aktivitas-siswa";
 import { denganRetryP2034 } from "@/src/lib/prisma-retry";
 import { getSiswaProfile } from "@/src/lib/session";
 import {
@@ -88,6 +89,12 @@ export async function POST(request: Request, { params }: RouteContext) {
                 }),
             ])
         );
+
+        await catatAktivitasSiswa({
+            userId: profile.userId,
+            aktivitas: `Pelanggaran ujian: ${peserta.bankSoal.judul}`,
+            tanggal: sekarang,
+        });
 
         return NextResponse.json({
             success: true,

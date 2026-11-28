@@ -1,24 +1,16 @@
 import { prisma } from "@/src/lib/prisma";
 import { NextResponse } from "next/server";
 import type { LaporanWhereInput } from "@/src/generated/prisma/models/Laporan";
-import type { KategoriLaporan, StatusLaporan } from "@/src/generated/prisma/client";
+import type { StatusLaporan } from "@/src/generated/prisma/client";
+import {
+    kategoriLaporanLabel,
+    statusLaporanLabel,
+} from "@/src/lib/laporan";
 
 function roleLabel(role: string): string {
     if (role === "ADMIN") return "Admin";
     if (role === "GURU") return "Guru";
     return "Siswa";
-}
-
-function statusLabel(s: StatusLaporan): string {
-    if (s === "PENDING") return "Pending";
-    if (s === "PROSES") return "Proses";
-    return "Selesai";
-}
-
-function kategoriLabel(k: KategoriLaporan): string {
-    if (k === "AKUN") return "Akun";
-    if (k === "SERVER") return "Server";
-    return "Ujian";
 }
 
 export async function GET(request: Request) {
@@ -66,8 +58,8 @@ export async function GET(request: Request) {
             id: l.id,
             laporan: l.judul,
             isi: l.isi ?? "",
-            kategori: kategoriLabel(l.kategori),
-            status: statusLabel(l.status),
+            kategori: kategoriLaporanLabel(l.kategori),
+            status: statusLaporanLabel(l.status),
             dikirim: l.user.username,
             role: roleLabel(l.user.role),
             terkirim: l.createdAt.toISOString(),

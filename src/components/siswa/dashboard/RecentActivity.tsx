@@ -9,7 +9,7 @@ export default function RecentActivity({ activities }: RecentActivityProps) {
         return (
             <div className="w-full p-4">
                 <p className="text-sm text-slate-500">
-                    Belum ada aktivitas ujian.
+                    Belum ada aktivitas.
                 </p>
             </div>
         );
@@ -29,10 +29,10 @@ export default function RecentActivity({ activities }: RecentActivityProps) {
 
                     <div className="pb-8">
                         <p className="text-[15px] font-medium text-slate-800">
-                            {activity.title}
+                            {activity.aktivitas}
                         </p>
                         <p className="mt-0.5 text-xs text-slate-500">
-                            {activity.waktu}
+                            {activity.tanggal} WIB
                         </p>
                     </div>
                 </div>

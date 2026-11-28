@@ -1,4 +1,4 @@
-import { AlertCircle, CheckCircle, Loader2 } from "lucide-react";
+import { AlertCircle, CheckCircle, Loader2, Send } from "lucide-react";
 import TimerExam from "./Timer";
 
 type StatusSimpan = "idle" | "menyimpan" | "tersimpan" | "gagal";
@@ -8,6 +8,7 @@ type HeaderPengerjaanProps = {
     mapel: string;
     deadline: string;
     onHabis: () => void;
+    onLaporan: () => void;
     statusSimpan: StatusSimpan;
     tersimpanAt: string | null;
 };
@@ -36,6 +37,7 @@ export default function HeaderPengerjaan({
     mapel,
     deadline,
     onHabis,
+    onLaporan,
     statusSimpan,
     tersimpanAt,
 }: HeaderPengerjaanProps) {
@@ -72,6 +74,14 @@ export default function HeaderPengerjaan({
                     </p>
                 </div>
                 <TimerExam deadline={deadline} onHabis={onHabis} />
+                <button
+                    type="button"
+                    onClick={onLaporan}
+                    className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 sm:text-sm"
+                >
+                    <Send size={16} />
+                    Laporan
+                </button>
             </div>
         </div>
     );

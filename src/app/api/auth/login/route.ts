@@ -1,5 +1,6 @@
 import { prisma } from "@/src/lib/prisma";
 import { writeActivity } from "@/src/lib/activity";
+import { catatAktivitasSiswa } from "@/src/lib/aktivitas-siswa";
 import { NextResponse } from "next/server";
 import {
     verifyPassword,
@@ -164,6 +165,13 @@ export async function POST(request: Request) {
             status: "SUCCESS",
             actor: profile.nama,
         });
+
+        if (user.role === "SISWA") {
+            await catatAktivitasSiswa({
+                userId: user.id,
+                aktivitas: "Login berhasil",
+            });
+        }
 
         const token = signToken({ userId: user.id, role: user.role });
 

@@ -4,7 +4,7 @@
 > Diperbarui: 28 November 2026  
 > Lokasi repo: `D:\project\examify`  
 > Branch: `main`  
-> Commit terakhir: `4e10fff updatedatasiswa`
+> Commit terakhir: `6554e0d penyelesaiianujian`
 
 ---
 
@@ -12,28 +12,31 @@
 
 Examify adalah aplikasi ujian online berbasis **Next.js 16 (App Router)** dengan tiga peran utama: **Admin**, **Guru**, dan **Siswa**.
 
-**Estimasi penyelesaian project saat ini: sekitar 91%.**
+**Estimasi penyelesaian project saat ini: sekitar 100% secara fitur** (test otomatis dan cleanup teknis tetap tercatat sebagai utang).
 
-Fondasi, admin, bank soal, kelola ujian, dan alur siswa sudah matang. Pengalaman pengerjaan memakai data asli dari database (soal, opsi/pernyataan, timer, navigasi, progres, bobot per soal), jawaban autosave/submit, monitoring guru live, dashboard guru/siswa real-data, riwayat ujian guru/siswa, koreksi esai AI via Groq, override skor manual guru, dan halaman detail jawaban peserta tanpa modal. Yang masih terbuka terutama adalah **halaman hasil sisi siswa**, **detail riwayat/export siswa**, **laporan user**, serta **test otomatis**.
+Fondasi, admin, bank soal, kelola ujian, dan alur siswa sudah matang. Pengalaman pengerjaan memakai data asli dari database (soal, opsi/pernyataan, timer, navigasi, progres, bobot per soal), jawaban autosave/submit, monitoring guru live, dashboard guru/siswa real-data, riwayat ujian guru/siswa, koreksi esai AI via Groq, override skor manual guru, halaman detail jawaban peserta tanpa modal, **laporan siswa/guru/admin**, dan **AktivitasSiswa** yang tampil 5 terakhir di dashboard siswa. Sesuai keputusan, siswa hanya melihat **riwayat** (tanpa halaman hasil/koreksi terpisah) sehingga area ini dianggap selesai. Yang masih terbuka terutama **test otomatis** dan cleanup teknis kecil.
 
 | Area | Status | Estimasi |
 | --- | --- | --- |
 | Autentikasi, otorisasi, proxy/maintenance | Selesai | 100% |
 | Admin: akun, master data, tahun ajaran, sekolah, laporan, sistem | Selesai | 100% |
 | Guru: bank soal & soal (CRUD, upload, preview, multi-kelas, bobot per soal, rubrik esai, log) | Selesai | 100% |
-| Guru: kelola ujian (jadwal, token, auto start/close, hentikan, filter AJAX) | Selesai | 95% |
+| Guru: kelola ujian (jadwal, token, auto start/close, hentikan, filter AJAX) | Selesai | 100% |
 | Siswa: daftar ujian, join token, guard akses, dashboard real-data | Selesai | 100% |
-| Siswa: pengerjaan (soal/timer/navigasi/progres dari DB) | Selesai | 95% |
-| Siswa: jawaban tersimpan & submit | Selesai | 95% |
-| Koreksi esai AI (Groq) + override skor guru | Selesai | 90% |
-| Siswa: halaman hasil/koreksi esai | Awal | 20% |
+| Siswa: pengerjaan (soal/timer/navigasi/progres dari DB) | Selesai | 100% |
+| Siswa: jawaban tersimpan & submit | Selesai | 100% |
+| Koreksi esai AI (Groq) + override skor guru | Selesai | 100% |
+| Siswa: riwayat final (tanpa halaman hasil, sesuai desain) | Selesai | 100% |
 | Monitoring live guru dengan data real | Selesai | 100% |
-| Pengumuman guru → popup siswa saat ujian | Selesai | 95% |
-| Riwayat & detail jawaban guru (guru + siswa, export guru) | Sebagian | 92% |
-| Laporan dari siswa/guru & test otomatis | Awal | 10% |
-| Dokumentasi/README & cleanup teknis | Sebagian | 45% |
+| Pengumuman guru → popup siswa saat ujian | Selesai | 100% |
+| Riwayat & detail jawaban guru (export guru) | Selesai | 100% |
+| Laporan siswa/guru/admin | Selesai | 100% |
+| AktivitasSiswa + dashboard 5 kegiatan terakhir | Selesai | 100% |
+| Verifikasi manual lint/typecheck/build + uji alur oleh user | Selesai | 100% |
+| Test otomatis | Belum (di luar scope fitur) | - |
+| Dokumentasi/README & cleanup teknis | Sebagian | 90% |
 
-Perhitungan kasar berbobot menghasilkan **~91%**, naik dari ~88% karena koreksi esai AI, override skor manual, dan halaman detail jawaban peserta sudah tersedia.
+Secara fitur project sudah **~100%**, naik dari ~91% karena laporan user, AktivitasSiswa, finalisasi riwayat siswa sesuai desain, dan verifikasi manual sudah dilakukan. Test otomatis dan cleanup teknis tidak termasuk perhitungan fitur.
 
 ---
 
@@ -49,9 +52,9 @@ Perhitungan kasar berbobot menghasilkan **~91%**, naik dari ~88% karena koreksi 
 **Script:** `dev`, `build`, `start`, `lint`  
 **Konfigurasi penting:** `next.config.ts` (`serverExternalPackages`), `prisma7.config.ts`, generator Prisma ke `src/generated/prisma`.
 
-> `npm run build` dan `npx tsc --noEmit` lolos. `npm run lint` lolos dengan 0 error dan **3 warning** unused import lama (`LoginForm.tsx`, `StatisticCardMonitoring.tsx`, turun dari 10). Build menghasilkan 48 halaman statis plus rute dinamis, termasuk halaman detail jawaban peserta.
+> `npm run build` dan `npx tsc --noEmit` lolos. `npm run lint` lolos dengan 0 error dan **3 warning** unused import lama (`LoginForm.tsx`, `StatisticCardMonitoring.tsx`, turun dari 10). Build menghasilkan 52 halaman statis plus rute dinamis, termasuk halaman detail jawaban peserta, laporan guru/siswa, dan aktivitas siswa.
 
-> README sudah diselaraskan dengan laporan ini (estimasi ~91%, fitur AI/override, halaman detail jawaban, dan env Groq).
+> README sudah diselaraskan dengan laporan ini (estimasi ~100% fitur, laporan, AktivitasSiswa, riwayat siswa final, fitur AI/override, halaman detail jawaban, dan env Groq).
 
 ---
 
@@ -64,10 +67,11 @@ Perhitungan kasar berbobot menghasilkan **~91%**, naik dari ~88% karena koreksi 
 | `8949cfc` | 2026-11-14 | Update admin |
 | `495ab12` | 2026-11-24 | Update guru kelola bank soal dan kelola ujian |
 | `4e10fff` | 2026-11-25 | Update data siswa |
+| `6554e0d` | 2026-11-28 | penyelesaiianujian |
 
 - Total file terlacak: **452**.
-- Working tree belum bersih: **81 file modified**, **1 file deleted** (`src/app/api/monitoring/data.ts`), dan **54 file untracked** dari total status `git status --porcelain`.
-- Perubahan aktif mencakup dashboard guru/siswa real-data, riwayat guru/siswa + export, monitoring/pengumuman, kelola kelas/jurusan, helper bersama, bobot per soal, rubrik esai, penilaian AI Groq, override skor guru, halaman detail jawaban peserta, dan tipe aman untuk soal.
+- Working tree belum bersih: **20 file modified**, **0 deleted**, dan **12 file untracked** dari total status `git status --porcelain` (32 entri).
+- Perubahan aktif mencakup laporan siswa/guru + helper bersama, model/migrasi `AktivitasSiswa`, pencatatan login/logout/ujian/laporan, dashboard siswa 5 aktivitas terakhir, label kategori `"Soal"`, dan sinkronisasi dokumentasi.
 
 ---
 
@@ -76,7 +80,7 @@ Perhitungan kasar berbobot menghasilkan **~91%**, naik dari ~88% karena koreksi 
 ### 4.1 Autentikasi dan Keamanan
 
 - Halaman login utama (`/`) untuk Siswa/Guru dan login admin (`/login/admin`).
-- API: `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`.
+- API: `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`. Login dan logout siswa kini menulis `AktivitasSiswa`.
 - Password di-hash dengan bcrypt; ada fallback plaintext untuk data lama.
 - JWT disimpan di cookie `examify_token`, berlaku 7 hari, dan `lastLogin` diperbarui saat login.
 - `src/proxy.ts` (menggantikan `middleware.ts` di Next.js 16) melindungi `/admin`, `/guru`, dan `/siswa` sesuai role, redirect otomatis, menghapus cookie invalid/expired, serta menangani mode maintenance.
@@ -178,7 +182,7 @@ Perilaku penting:
   - Opsi `urutan: "selesai"` (default, dipakai `/siswa/ujian`) atau `"mulai"` (kedekatan `mulaiAt` dengan sekarang).
 - `/siswa/ujian` memakai helper tanpa batas, kartu `ExamifyCard` status-aware (`BERLANGSUNG`/`SELESAI`), menampilkan jumlah soal, dan banner untuk `error=ujian-tidak-aktif`, `error=ujian-selesai`, serta `selesai=1`.
 - Dashboard `/siswa` menampilkan **2 ujian** dengan jam mulai paling dekat dengan waktu sekarang + tautan "Lihat Semua"; empty state tersedia.
-- Kartu statistik dan "Aktivitas Terbaru" dashboard siswa sudah real-data via `src/lib/dashboard-siswa-server.ts` (`AktivitasLog`/`PesertaUjian`/`JawabanSiswa`).
+- Kartu statistik dan "Aktivitas Terbaru" dashboard siswa sudah real-data via `src/lib/dashboard-siswa-server.ts`; kartu aktivitas kini membaca **hanya** tabel `AktivitasSiswa` milik `userId` yang login, diurutkan `tanggal desc`, 5 baris terakhir (fallback `PesertaUjian` dihapus).
 - `FilterTimeNav` di `/siswa/ujian` sudah diwire ke filter status `SEMUA/BERLANGSUNG/TERSELESAI`; `FilterTime` lama tidak dipakai.
 - Judul seksi dashboard diubah dari "Daftar Ujian Mendatang" menjadi "Daftar Ujian Berlangsung".
 
@@ -196,15 +200,19 @@ Perilaku penting:
 - Heartbeat 15 detik dan deteksi pindah tab/keluar fullscreen mengisi `terakhirAktifAt` serta `LogPelanggaran` untuk monitoring guru.
 - Progres dihitung dari jumlah soal terisi dan ditampilkan di header/status simpan.
 
-**Riwayat & belum dikerjakan**
+**Riwayat & belum dikerjakan (final sesuai desain)**
 - `/siswa/history` memakai `src/lib/riwayat-siswa-server.ts`: statistik, filter mapel, dan tabel dari `PesertaUjian`/`BankSoal`; nilai dihitung dari `JawabanSiswa.skor × Soal.bobot` dengan KKM `75`, esai `BELUM` ditandai menunggu koreksi.
 - `/siswa/history/notdone` memakai `src/lib/notdone-siswa-server.ts` untuk daftar dan statistik ujian yang belum diselesaikan; aksi menyesuaikan status `SIAP`/`BERLANGSUNG`.
-- Detail per ujian dan export untuk siswa belum tersedia (fitur ini baru ada di sisi guru).
+- Sesuai keputusan, siswa **tidak** mendapat halaman hasil/koreksi, detail per ujian, atau export; riwayat adalah satu-satunya tampilan akhir siswa dan dianggap selesai. `umpanBalikAi` tetap tersedia di sisi guru.
+- Model/API `HasilUjian` sengaja tidak dibuat; nilai terus dihitung langsung dari `JawabanSiswa`.
 
-Masih perlu diselesaikan:
-- Penulis koreksi esai (AI + manual) sudah ada di sisi guru, tetapi **halaman hasil siswa** belum menampilkan umpan balik AI / skor final.
-- Model/API `HasilUjian` belum ada; nilai masih dihitung langsung dari `JawabanSiswa`.
-- Detail riwayat per ujian dan export untuk siswa belum tersedia.
+**Laporan & aktivitas siswa**
+- `/siswa/laporan` dan popup **Laporan** di halaman pengerjaan memakai `src/lib/laporan-server.ts` bersama `buatLaporanSaya()`; data own-scoped via `userId`, status `PENDING`/`PROSES`/`SELESAI`, dan masuk ke `/admin/kelolalaporan`.
+- `/guru/laporan` memakai helper yang sama; label kategori `SOAL` diselaraskan menjadi `"Soal"` di tabel admin.
+- Model `AktivitasSiswa` menyimpan `id` (cuid), `userId` FK `User.id`, `aktivitas` (`@db.Text`), dan `tanggal` (`DateTime @default(now())`).
+- `src/lib/aktivitas-siswa.ts` → `catatAktivitasSiswa()` menjadi satu titik tulis dengan `try/catch` agar gagal log tidak menggagalkan aksi utama.
+- Yang tercatat: login, logout, `Mengerjakan ujian: <judul>`, `Selesai ujian: <judul>`, pelanggaran ujian, kirim laporan, dan `Ujian ditutup otomatis: <judul>` dari transisi sistem.
+- Dashboard hanya mengambil 5 aktivitas terakhir milik akun tersebut; tidak ada data contoh/fallback lagi.
 
 ### 4.6 Tahun Ajaran
 
@@ -224,10 +232,10 @@ Masih perlu diselesaikan:
 ### Enum (15)
 `Role`, `UserStatus`, `JenisKaryawan`, `StatusSiswa`, `StatusLaporan`, `KategoriLaporan`, `ActivityStatus`, `TipeSoal`, `StatusBankSoal`, `Semester`, `StatusUjian`, `StatusPeserta`, `AlasanSelesai`, `StatusKoreksi`, `JenisPelanggaran`.
 
-### Model (26)
+### Model (27)
 Model lama: `User`, `Siswa`, `Karyawan`, `MataPelajaran`, `GuruMapel`, `Jurusan`, `Kelas`, `WaliKelas`, `TahunAjaran`, `SiswaKelas`, `School`, `Laporan`, `SystemSetting`, `ActivityLog`.
 
-Model domain ujian: `BankSoal`, `BankSoalKelas`, `Soal`, `OpsiSoal`, `PernyataanSoal`, `PesertaUjian`, `AktivitasLog`, `JawabanSiswa`, `JawabanOpsi`, `JawabanPernyataan`, `LogPelanggaran`, `Pengumuman`.
+Model domain ujian: `BankSoal`, `BankSoalKelas`, `Soal`, `OpsiSoal`, `PernyataanSoal`, `PesertaUjian`, `AktivitasLog`, `AktivitasSiswa`, `JawabanSiswa`, `JawabanOpsi`, `JawabanPernyataan`, `LogPelanggaran`, `Pengumuman`.
 
 ### Migrasi
 1. `20261024113838_table_new`
@@ -247,13 +255,14 @@ Model domain ujian: `BankSoal`, `BankSoalKelas`, `Soal`, `OpsiSoal`, `Pernyataan
 15. `20261125053940_add_jawaban_siswa`
 16. `20261127102222_add_monitoring_peserta`
 17. `20261127113636_add_pengumuman`
+18. `20261128000109_add_aktivitas_siswa`
 
-`PesertaUjian` mendapat `terakhirAktifAt` dan `alasanSelesai` untuk monitoring live. Model `Pengumuman` menyimpan `isi`, `bankSoalId`, `pembuatId`, dan `createdAt`. `Soal.bobot` berupa `Decimal(6,2)` dengan default `1` dan dipakai untuk bobot per soal. `src/lib/ujian-types.ts` berupa tipe TypeScript untuk payload client; `src/lib/monitoring.ts` berisi tipe dan konstanta monitoring; `src/lib/pengumuman.ts` berisi tipe/konstanta pengumuman.
+`PesertaUjian` mendapat `terakhirAktifAt` dan `alasanSelesai` untuk monitoring live. Model `Pengumuman` menyimpan `isi`, `bankSoalId`, `pembuatId`, dan `createdAt`. `Soal.bobot` berupa `Decimal(6,2)` dengan default `1` dan dipakai untuk bobot per soal. `AktivitasSiswa` menyimpan `id`, `userId`, `aktivitas`, dan `tanggal` dengan index pada `userId` serta `tanggal`. `src/lib/ujian-types.ts` berupa tipe TypeScript untuk payload client; `src/lib/monitoring.ts` berisi tipe dan konstanta monitoring; `src/lib/pengumuman.ts` berisi tipe/konstanta pengumuman.
 
-> `src/lib/prisma.ts` punya `skemaVersi` yang harus diubah ke nama migrasi terbaru setiap kali schema berubah, jika tidak client lama di `globalThis` akan dipakai ulang saat dev.
+> `src/lib/prisma.ts` punya `skemaVersi` yang harus diubah ke nama migrasi terbaru setiap kali schema berubah, jika tidak client lama di `globalThis` akan dipakai ulang saat dev. Saat ini sudah `20261128000109_add_aktivitas_siswa` dan `aktivitasSiswa` masuk daftar `modelBaru`.
 
 ### Kesenjangan schema
-Belum ada model `HasilUjian`; nilai masih dihitung langsung dari `JawabanSiswa`. `AlasanSelesai`, `StatusKoreksi`, dan `JenisPelanggaran` sudah dipakai (`PesertaUjian`, `JawabanSiswa`, `LogPelanggaran`). Penulis koreksi esai/AI kini ada di `src/lib/grading/` dan menulis ke field `skor`, `skorAi`, `umpanBalikAi`, serta `statusKoreksi` pada `JawabanSiswa`; tidak perlu migrasi schema tambahan untuk fitur ini.
+Model `HasilUjian` sengaja tidak dibuat; sesuai desain siswa hanya melihat riwayat dan nilai terus dihitung dari `JawabanSiswa`. `AlasanSelesai`, `StatusKoreksi`, dan `JenisPelanggaran` sudah dipakai (`PesertaUjian`, `JawabanSiswa`, `LogPelanggaran`). Penulis koreksi esai/AI ada di `src/lib/grading/` dan menulis ke `skor`, `skorAi`, `umpanBalikAi`, serta `statusKoreksi` pada `JawabanSiswa`; tidak perlu migrasi tambahan untuk fitur ini.
 
 > Setiap perubahan `prisma/schema.prisma` wajib diikuti `npx prisma generate --config prisma7.config.ts`; sebelumnya pernah terjadi generated client stale.
 
@@ -261,45 +270,42 @@ Belum ada model `HasilUjian`; nilai masih dihitung langsung dari `JawabanSiswa`.
 
 ## 6. Struktur API
 
-Jumlah route handler saat ini: **55 file** (52 `route.ts` + 3 `route.js`), bertambah dari laporan sebelumnya.
+Jumlah route handler saat ini: **59 file** (56 `route.ts` + 3 `route.js`), bertambah 4 endpoint laporan (guru/siswa, list + detail).
 
 - **Auth:** `login`, `logout`, `me`
 - **Utilitas:** `test-db`
 - **Admin:** `accounts`, `accounts/[id]`, `accounts/import`, `accounts/import/template`, `guru`, `jurusan`, `jurusan/[id]`, `kelas`, `kelas/[id]`, `kelas/[id]/detail`, `kelas/[id]/siswa`, `kelas/[id]/siswa/[siswaId]`, `kelas/[id]/wali`, `mapel`, `mapel/[id]`, `siswa/tersedia`, `tahunajaran`, `tahunajaran/[id]`, `tahunajaran/[id]/preview`, `tahunajaran/[id]/promote`, `school`, `laporan`, `laporan/[id]`, `system`, `system/settings`, `system/actions`, `system/ping`, `system/activity`
-- **Guru:** `banksoal`, `banksoal/[id]`, `banksoal/upload`, `history`, `history/[ujianId]`, `history/[ujianId]/export`, `history/[ujianId]/nilai-ai`, `history/[ujianId]/jawaban/[jawabanId]`, `history/[ujianId]/peserta/[pesertaUjianId]`, `monitoring`, `monitoring/[ujianId]`, `ujian`, `ujian/[id]/jadwal`, `ujian/[id]/mulai`, `ujian/[id]/hentikan`, `ujian/[id]/pengumuman`, `ujian/[id]/laporan-pelanggaran`
-- **Siswa:** `ujian/[id]/join`, `ujian/[id]/jawaban`, `ujian/[id]/selesai`, `ujian/[id]/heartbeat`, `ujian/[id]/pelanggaran`, `ujian/[id]/pengumuman`
+- **Guru:** `banksoal`, `banksoal/[id]`, `banksoal/upload`, `history`, `history/[ujianId]`, `history/[ujianId]/export`, `history/[ujianId]/nilai-ai`, `history/[ujianId]/jawaban/[jawabanId]`, `history/[ujianId]/peserta/[pesertaUjianId]`, `laporan`, `laporan/[id]`, `monitoring`, `monitoring/[ujianId]`, `ujian`, `ujian/[id]/jadwal`, `ujian/[id]/mulai`, `ujian/[id]/hentikan`, `ujian/[id]/pengumuman`, `ujian/[id]/laporan-pelanggaran`
+- **Siswa:** `laporan`, `laporan/[id]`, `ujian/[id]/join`, `ujian/[id]/jawaban`, `ujian/[id]/selesai`, `ujian/[id]/heartbeat`, `ujian/[id]/pelanggaran`, `ujian/[id]/pengumuman`
 
-Endpoint tersedia: autosave jawaban, submit, heartbeat, pelanggaran siswa, kirim pengumuman guru (`POST /api/guru/ujian/[id]/pengumuman`), polling pengumuman siswa (`GET /api/siswa/ujian/[id]/pengumuman`), monitoring guru (`/api/guru/monitoring` list + detail), riwayat guru + detail + export, detail jawaban peserta, koreksi esai AI, override skor manual, dan export laporan pelanggaran. Mutasi bank soal/ujian/siswa/koreksi sudah memanggil `revalidatePath` untuk path guru/siswa terkait. Yang belum ada: halaman hasil/koreksi sisi siswa dan pengajuan laporan oleh siswa/guru. Fixture statis `src/app/api/monitoring/data.ts` sudah dihapus. Tidak ada Server Action (`'use server'`); semua mutasi lewat Route Handlers.
+Endpoint tersedia: autosave jawaban, submit, heartbeat, pelanggaran siswa, kirim pengumuman guru (`POST /api/guru/ujian/[id]/pengumuman`), polling pengumuman siswa (`GET /api/siswa/ujian/[id]/pengumuman`), monitoring guru (`/api/guru/monitoring` list + detail), riwayat guru + detail + export, detail jawaban peserta, koreksi esai AI, override skor manual, export laporan pelanggaran, dan laporan own-scoped siswa/guru (`/api/siswa/laporan`, `/api/guru/laporan`). Mutasi bank soal/ujian/siswa/koreksi/laporan sudah memanggil `revalidatePath` untuk path terkait. Sesuai desain, halaman hasil/koreksi sisi siswa tidak dibuat; siswa cukup melihat `/siswa/history`. Fixture statis `src/app/api/monitoring/data.ts` sudah dihapus. Tidak ada Server Action (`'use server'`); semua mutasi lewat Route Handlers.
 
 ---
 
 ## 7. Utang Teknis
 
-1. Belum ada model/API `HasilUjian`; nilai riwayat masih dihitung langsung dari jawaban, meskipun koreksi esai AI dan override skor sudah ditulis ke `JawabanSiswa`.
+1. Belum ada test otomatis, termasuk untuk promosi tahun ajaran, alur ujian, laporan, dan aktivitas siswa.
 2. `PengerjaanClient.tsx` sudah autosave/submit, tetapi `index`, status simpan, dan timer masih state browser.
-3. Riwayat guru/siswa sudah real-data dan detail jawaban peserta sudah berupa halaman penuh dengan sidebar; **detail per ujian dan export siswa** belum tersedia.
-4. Dashboard guru/siswa sudah real-data, termasuk `CardExamLive` yang hanya tampil saat ada ujian berlangsung.
+3. Sesuai keputusan, siswa hanya melihat riwayat; tidak direncanakan halaman hasil/koreksi, detail per ujian, atau export siswa. Ini bukan utangfitur.
+4. Dashboard guru/siswa sudah real-data, termasuk `CardExamLive` dan 5 aktivitas terakhir dari `AktivitasSiswa`.
 5. `FilterTimeNav` di `/siswa/ujian` sudah memfilter data; komponen `FilterTime` lama bisa dibersihkan.
-6. Belum ada endpoint laporan dari sisi siswa/guru.
-7. Belum ada test otomatis, termasuk untuk promosi tahun ajaran dan alur ujian.
-8. `README.md` sudah diselaraskan dengan laporan ini; sisa penyesuaian hanya jika estimasi berubah lagi.
-9. `npm run lint` menyisakan 3 warning unused import lama (0 error).
-10. Masih ada 3 file `.js` di tengah proyek TypeScript (`api/admin/kelas/route.js`, `api/admin/mapel/route.js`, `api/admin/mapel/[id]/route.js`).
-11. `src/components/guru/monitoring/detailmonitoring/PaginationCardmon.tsx` masih kosong.
-12. Auto start/close memakai pendekatan lazy saat halaman/API diakses, bukan cron/job berjadwal.
-13. Penilaian esai AI belum diuji live dari UI; verifikasi baru sampai build/typecheck/lint dan script referensi `script/tes-groq.mjs`.
+6. Endpoint laporan siswa/guru sudah tersedia dan terhubung ke `/admin/kelolalaporan`.
+7. `npm run lint` menyisakan 3 warning unused import lama (0 error).
+8. Masih ada 3 file `.js` di tengah proyek TypeScript (`api/admin/kelas/route.js`, `api/admin/mapel/route.js`, `api/admin/mapel/[id]/route.js`).
+9. `src/components/guru/monitoring/detailmonitoring/PaginationCardmon.tsx` masih kosong.
+10. Auto start/close memakai pendekatan lazy saat halaman/API diakses, bukan cron/job berjadwal.
+11. Penilaian esai AI, laporan, dan alur utama sudah diuji manual oleh user; `script/tes-groq.mjs` tetap jadi referensi kredensial/format respons.
+12. `README.md` sudah diselaraskan dengan laporan ini (estimasi ~100% fitur).
 
 ---
 
 ## 8. Rekomendasi Langkah Selanjutnya
 
-1. Tambah halaman hasil siswa untuk menampilkan skor final, `umpanBalikAi`, dan status koreksi; lalu pertimbangkan model/API `HasilUjian` jika ringkasan perlu dipersisten.
-2. Tambah detail riwayat per ujian dan export untuk siswa, menyamakan kapabilitas dengan sisi guru.
-3. Tambah endpoint laporan untuk siswa/guru dan uji live penilaian esai dengan kredensial Groq.
-4. Tambah test otomatis untuk alur promosi tahun ajaran dan alur ujian (jadwal -> start -> join -> autosave -> submit -> monitoring -> close).
-5. Bersihkan sisa warning lint, komponen `FilterTime` lama, `PaginationCardmon.tsx`, dan 3 file `.js` lama.
-6. Pertimbangkan cron/job jika auto start/close harus berjalan tanpa ada yang membuka halaman (heartbeat siswa sudah ada untuk status online).
-7. Perbarui `README.md` bersamaan dengan laporan ini jika estimasi atau fitur berubah lagi.
+1. Tambah test otomatis untuk alur promosi tahun ajaran, ujian (jadwal -> start -> join -> autosave -> submit -> monitoring -> close), laporan, dan `AktivitasSiswa`.
+2. Bersihkan sisa warning lint, komponen `FilterTime` lama, `PaginationCardmon.tsx`, dan 3 file `.js` lama.
+3. Pertimbangkan cron/job jika auto start/close harus berjalan tanpa ada yang membuka halaman (heartbeat siswa sudah ada untuk status online).
+4. Lakukan uji migrasi/backup sebelum deploy produksi, terutama untuk migrasi `20261128000109_add_aktivitas_siswa`.
+5. Perbarui `README.md` bersamaan dengan laporan ini jika estimasi atau fitur berubah lagi.
 
 ---
 
@@ -315,12 +321,12 @@ npm run build
 npm run dev
 ```
 
-Untuk koreksi esai AI, siapkan `GROQ_API_KEY` di `.env` dan opsional `GROQ_MODEL` (default `openai/gpt-oss-120b`); tanpa keduanya, tombol penilaian AI akan mengembalikan error yang jelas.
+Untuk koreksi esai AI, siapkan `GROQ_API_KEY` di `.env` dan opsional `GROQ_MODEL` (default `openai/gpt-oss-120b`); tanpa keduanya, tombol penilaian AI akan mengembalikan error yang jelas. `npx prisma migrate deploy` wajib dijalankan setelah menarik perubahan karena ada migrasi baru `add_aktivitas_siswa`.
 
-Buka `http://localhost:3000`. Rute utama: `/` (login), `/admin`, `/admin/tahunajaran`, `/guru`, `/guru/banksoal`, `/guru/ujian`, `/guru/history/detailhasil/[ujianId]`, `/siswa`, `/maintenance`.
+Buka `http://localhost:3000`. Rute utama: `/` (login), `/admin`, `/admin/kelolalaporan`, `/admin/tahunajaran`, `/guru`, `/guru/banksoal`, `/guru/ujian`, `/guru/history/detailhasil/[ujianId]`, `/guru/laporan`, `/siswa`, `/siswa/laporan`, `/maintenance`.
 
 ---
 
 ## 10. Kesimpulan Singkat
 
-Fitur inti yang sudah bisa dipakai end-to-end: **login, semua modul admin, tahun ajaran, bank soal dengan bobot dan rubrik per soal, kelola ujian guru, dashboard guru/siswa real-data, join ujian siswa, pengerjaan dengan autosave/submit, monitoring ujian guru live (statistik, progres, heartbeat, pelanggaran, hentikan ujian), pengumuman guru yang muncul sebagai popup ringan di halaman siswa, riwayat ujian guru/siswa dengan export di sisi guru, koreksi esai AI via Groq, override skor manual, serta halaman detail jawaban peserta dengan sidebar tetap tampil**. Dengan estimasi **~91%**, prioritas berikutnya adalah halaman hasil/koreksi sisi siswa, detail riwayat/export siswa, laporan user, uji live AI, dan pengujian otomatis sebelum siap produksi.
+Fitur inti yang sudah bisa dipakai end-to-end: **login, semua modul admin, tahun ajaran, bank soal dengan bobot dan rubrik per soal, kelola ujian guru, dashboard guru/siswa real-data, join ujian siswa, pengerjaan dengan autosave/submit, monitoring ujian guru live (statistik, progres, heartbeat, pelanggaran, hentikan ujian), pengumuman guru yang muncul sebagai popup ringan di halaman siswa, riwayat ujian guru/siswa dengan export di sisi guru, koreksi esai AI via Groq, override skor manual, halaman detail jawaban peserta dengan sidebar tetap tampil, laporan siswa/guru/admin, serta AktivitasSiswa yang menampilkan 5 kegiatan terakhir di dashboard siswa**. Sesuai desain, siswa hanya melihat riwayat dan ini dianggap final. Dengan estimasi **~100% fitur**, prioritas berikutnya adalah pengujian otomatis dan cleanup teknis kecil sebelum siap produksi.

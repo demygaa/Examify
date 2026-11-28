@@ -15,13 +15,14 @@ const globalForPrisma = globalThis as unknown as {
   prismaSchemaVersion: string | undefined;
 };
 
-const skemaVersi = "20261127113636_add_pengumuman";
+const skemaVersi = "20261128000109_add_aktivitas_siswa";
 const modelBaru = [
   "jawabanSiswa",
   "jawabanOpsi",
   "jawabanPernyataan",
   "logPelanggaran",
   "pengumuman",
+  "aktivitasSiswa",
 ];
 
 const prismaValid = (client?: PrismaClient, versi?: string) =>

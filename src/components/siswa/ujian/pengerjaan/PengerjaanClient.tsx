@@ -7,6 +7,7 @@ import HeaderPengerjaan from "@/src/components/siswa/ujian/pengerjaan/HeaderPeng
 import QuestionNavigation from "@/src/components/siswa/ujian/pengerjaan/NavigasiSoal";
 import NavigationBottom from "@/src/components/siswa/ujian/pengerjaan/NavigationPengerjaan";
 import PengumumanPopup from "@/src/components/siswa/ujian/pengerjaan/PengumumanPopup";
+import LaporanPopup from "@/src/components/siswa/ujian/pengerjaan/LaporanPopup";
 import ProgresPengerjaan from "@/src/components/siswa/ujian/pengerjaan/ProgresTask";
 import Quest from "@/src/components/siswa/ujian/pengerjaan/Quest";
 import type {
@@ -68,6 +69,7 @@ export default function PengerjaanClient({
         Object.keys(raguAwal).filter((id) => raguAwal[id])
     );
     const [showNav, setShowNav] = useState(false);
+    const [laporanTerbuka, setLaporanTerbuka] = useState(false);
     const [waktuHabis, setWaktuHabis] = useState(false);
     const [statusSimpan, setStatusSimpan] = useState<StatusSimpan>(
         Object.keys(jawabanAwal).length > 0 ? "tersimpan" : "idle"
@@ -78,6 +80,8 @@ export default function PengerjaanClient({
     const [antreanPengumuman, setAntreanPengumuman] = useState<
         PengumumanSiswa[]
     >([]);
+
+    const tutupLaporan = useCallback(() => setLaporanTerbuka(false), []);
 
     const jawabanRef = useRef<JawabanPeta>(jawabanAwal);
     const ditandaiRef = useRef<string[]>(
@@ -481,6 +485,7 @@ export default function PengerjaanClient({
                 mapel={mapel}
                 deadline={deadline}
                 onHabis={handleWaktuHabis}
+                onLaporan={() => setLaporanTerbuka(true)}
                 statusSimpan={statusSimpan}
                 tersimpanAt={tersimpanAt}
             />
@@ -570,6 +575,12 @@ export default function PengerjaanClient({
             <PengumumanPopup
                 pengumuman={antreanPengumuman[0] ?? null}
                 onTutup={tutupPengumuman}
+            />
+
+            <LaporanPopup
+                terbuka={laporanTerbuka}
+                onTutup={tutupLaporan}
+                judulUjian={judul}
             />
 
             {waktuHabis && (

@@ -1,5 +1,5 @@
 import type { StatusBankSoal } from "@/src/generated/prisma/client";
-import { formatWaktuRelatif } from "@/src/lib/format";
+import { formatInTimezone } from "@/src/lib/format";
 import { prisma } from "@/src/lib/prisma";
 import type { SiswaProfile } from "@/src/lib/session";
 import { filterUjianUntukSiswa } from "@/src/lib/siswa-ujian";
@@ -43,31 +43,19 @@ export async function getDashboardStatistikSiswa(
 
 export async function getAktivitasSiswa(
     profile: SiswaProfile | null,
-    batas = 3
+    batas = 5
 ): Promise<AktivitasSiswaItem[]> {
     if (!profile) return [];
 
-    const peserta = await prisma.pesertaUjian.findMany({
-        where: { siswaId: profile.siswaId },
-        include: { bankSoal: { include: { mapel: true } } },
-        orderBy: { updatedAt: "desc" },
+    const aktivitas = await prisma.aktivitasSiswa.findMany({
+        where: { userId: profile.userId },
+        orderBy: { tanggal: "desc" },
         take: batas,
     });
 
-    return peserta.map((item) => {
-        const mapel = item.bankSoal.mapel.nama;
-        const status =
-            item.status === "SELESAI"
-                ? "Selesai"
-                : item.status === "MENGERJAKAN"
-                  ? "Dikerjakan"
-                  : "Menunggu";
-        const waktu = item.selesaiAt ?? item.mulaiAt ?? item.updatedAt;
-
-        return {
-            id: item.id,
-            title: `Ujian ${mapel} ${status}`,
-            waktu: formatWaktuRelatif(waktu),
-        };
-    });
+    return aktivitas.map((item) => ({
+        id: item.id,
+        aktivitas: item.aktivitas,
+        tanggal: formatInTimezone(item.tanggal, "WIB"),
+    }));
 }

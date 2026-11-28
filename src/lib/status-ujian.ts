@@ -78,6 +78,17 @@ export async function jalankanTransisiUjianOtomatis(pembuatId?: string) {
     await denganRetryP2034(() =>
         prisma.$transaction(async (tx) => {
             if (kadaluarsaIds.length > 0) {
+                const pesertaTerdampak = await tx.pesertaUjian.findMany({
+                    where: {
+                        bankSoalId: { in: kadaluarsaIds },
+                        status: "MENGERJAKAN",
+                    },
+                    select: {
+                        siswa: { select: { userId: true } },
+                        bankSoal: { select: { judul: true } },
+                    },
+                });
+
                 await tx.bankSoal.updateMany({
                     where: { id: { in: kadaluarsaIds } },
                     data: { status: "SELESAI", token: null },
@@ -93,6 +104,20 @@ export async function jalankanTransisiUjianOtomatis(pembuatId?: string) {
                         selesaiAt: sekarang,
                         alasanSelesai: "WAKTU_HABIS",
                     },
+                });
+
+                await tx.aktivitasSiswa.createMany({
+                    data: pesertaTerdampak.flatMap((item) =>
+                        item.siswa.userId
+                            ? [
+                                  {
+                                      userId: item.siswa.userId,
+                                      aktivitas: `Ujian ditutup otomatis: ${item.bankSoal.judul}`,
+                                      tanggal: sekarang,
+                                  },
+                              ]
+                            : []
+                    ),
                 });
             }
 

@@ -31,6 +31,7 @@ export async function ambilPesertaUntukJawaban(
             bankSoal: {
                 select: {
                     id: true,
+                    judul: true,
                     durasiMenit: true,
                     selesaiAt: true,
                 },

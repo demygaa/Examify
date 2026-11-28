@@ -257,8 +257,8 @@ export type DashboardStatistikSiswa = {
 
 export type AktivitasSiswaItem = {
     id: string;
-    title: string;
-    waktu: string;
+    aktivitas: string;
+    tanggal: string;
 };
 
 export type RiwayatUjianSiswaItem = {

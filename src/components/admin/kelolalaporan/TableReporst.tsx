@@ -14,7 +14,7 @@ export type Reports = {
     terkirim: string;
     status: "Pending" | "Proses" | "Selesai";
     role: "Siswa" | "Guru" | "Admin";
-    kategori: "Akun" | "Ujian" | "Server";
+    kategori: "Akun" | "Soal" | "Server";
 };
 
 type Props = {

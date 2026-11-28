@@ -1,4 +1,5 @@
-import { GraduationCapIcon } from "lucide-react";
+import Link from "next/link";
+import { GraduationCapIcon, Send } from "lucide-react";
 
 type Props = {
     nama: string;
@@ -21,6 +22,13 @@ export default function DashboardHeader({ nama, kelas }: Props) {
 
             {/* Bagian kanan */}
             <div className="flex items-center gap-3 w-full sm:w-auto">
+                <Link
+                    href="/siswa/laporan"
+                    className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold text-blue-700 hover:bg-blue-50"
+                >
+                    <Send size={16} />
+                    Laporan
+                </Link>
                 <div className="text-left sm:text-right flex-1 sm:flex-none">
                     <p className="text-base sm:text-[18px] lg:text-[20px] font-semibold text-slate-900">
                         {nama}
