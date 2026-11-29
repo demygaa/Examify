@@ -19,6 +19,15 @@ type HasilGagal = {
     pesan: string;
 };
 
+const BATAS_PER_REQUEST = 30;
+const JEDA_ANTAR_KELOMPOK = 1000;
+
+function tunggu(ms: number) {
+    return new Promise<void>((resolve) => {
+        setTimeout(resolve, ms);
+    });
+}
+
 export async function POST(request: Request, { params }: RouteContext) {
     try {
         const profile = await getGuruProfile();
@@ -75,7 +84,7 @@ export async function POST(request: Request, { params }: RouteContext) {
             ...(paksa ? {} : { statusKoreksi: { in: ["BELUM"] } }),
         };
 
-        const daftar = await prisma.jawabanSiswa.findMany({
+        const semuaJawaban = await prisma.jawabanSiswa.findMany({
             where,
             select: {
                 id: true,
@@ -95,9 +104,12 @@ export async function POST(request: Request, { params }: RouteContext) {
             orderBy: { createdAt: "asc" },
         });
 
+        const daftar = semuaJawaban.slice(0, BATAS_PER_REQUEST);
+        const sisa = semuaJawaban.length - daftar.length;
+
         const berhasil: string[] = [];
         const gagal: HasilGagal[] = [];
-        const jumlahPerKumpulan = 3;
+        const jumlahPerKumpulan = 2;
 
         for (let indeks = 0; indeks < daftar.length; indeks += jumlahPerKumpulan) {
             const kumpulan = daftar.slice(indeks, indeks + jumlahPerKumpulan);
@@ -143,6 +155,10 @@ export async function POST(request: Request, { params }: RouteContext) {
                     pesan,
                 });
             });
+
+            if (indeks + jumlahPerKumpulan < daftar.length) {
+                await tunggu(JEDA_ANTAR_KELOMPOK);
+            }
         }
 
         if (berhasil.length > 0) {
@@ -163,11 +179,12 @@ export async function POST(request: Request, { params }: RouteContext) {
 
         return NextResponse.json({
             success: true,
-            message: `Penilaian selesai: ${berhasil.length} berhasil, ${gagal.length} gagal`,
+            message: `Penilaian selesai: ${berhasil.length} berhasil, ${gagal.length} gagal${sisa > 0 ? `, ${sisa} jawaban menunggu kumpulan berikutnya` : ""}`,
             data: {
                 total: daftar.length,
                 berhasil: berhasil.length,
                 gagal: gagal.length,
+                sisa,
                 detailGagal: gagal.slice(0, 20),
             },
         });

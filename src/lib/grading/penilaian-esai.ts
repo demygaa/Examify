@@ -18,6 +18,9 @@ type PermintaanPenilaian = {
 
 let klien: OpenAI | null = null;
 
+const MAKS_RETRY_RATE_LIMIT = 3;
+const JEDA_RETRY_RATE_LIMIT = [1000, 2000, 4000];
+
 function dapatkanKlien() {
     if (klien) return klien;
 
@@ -30,10 +33,75 @@ function dapatkanKlien() {
         baseURL: "https://api.groq.com/openai/v1",
         apiKey,
         timeout: 60000,
-        maxRetries: 1,
+        maxRetries: MAKS_RETRY_RATE_LIMIT,
     });
 
     return klien;
+}
+
+function adalahRateLimit(error: unknown) {
+    if (!error || typeof error !== "object") return false;
+    const status = (error as { status?: unknown }).status;
+    return status === 429 || status === "429";
+}
+
+function tunggu(ms: number) {
+    return new Promise<void>((resolve) => {
+        setTimeout(resolve, ms);
+    });
+}
+
+async function mintaPenilaianAi(prompt: string, daftarId: string[]) {
+    const klien = dapatkanKlien();
+
+    for (let percobaan = 0; ; percobaan += 1) {
+        try {
+            return await klien.chat.completions.create({
+                model: process.env.GROQ_MODEL || "openai/gpt-oss-120b",
+                temperature: 0,
+                messages: [{ role: "user", content: prompt }],
+                response_format: {
+                    type: "json_schema",
+                    json_schema: {
+                        name: "penilaian_esai",
+                        strict: true,
+                        schema: {
+                            type: "object",
+                            properties: {
+                                kriteria: {
+                                    type: "array",
+                                    items: {
+                                        type: "object",
+                                        properties: {
+                                            id: { type: "string", enum: daftarId },
+                                            skor: { type: "integer", minimum: 0 },
+                                            alasan: { type: "string" },
+                                        },
+                                        required: ["id", "skor", "alasan"],
+                                        additionalProperties: false,
+                                    },
+                                },
+                                feedback: { type: "string" },
+                            },
+                            required: ["kriteria", "feedback"],
+                            additionalProperties: false,
+                        },
+                    },
+                },
+            });
+        } catch (error) {
+            if (!adalahRateLimit(error)) throw error;
+            if (percobaan >= MAKS_RETRY_RATE_LIMIT) {
+                throw new PenilaianEsaiError(
+                    "Batas pemakaian AI tercapai, coba lagi beberapa saat lagi"
+                );
+            }
+            await tunggu(
+                JEDA_RETRY_RATE_LIMIT[percobaan] ??
+                    JEDA_RETRY_RATE_LIMIT[JEDA_RETRY_RATE_LIMIT.length - 1]
+            );
+        }
+    }
 }
 
 function bulatDuaDesimal(nilai: number) {
@@ -93,39 +161,10 @@ export async function nilaiEsaiDenganAi(
     const daftarId = rubrik.map((item) => item.id);
     const skorMaks = new Map(rubrik.map((item) => [item.id, item.skorMaks]));
 
-    const respons = await dapatkanKlien().chat.completions.create({
-        model: process.env.GROQ_MODEL || "openai/gpt-oss-120b",
-        temperature: 0,
-        messages: [{ role: "user", content: buatPrompt(params, rubrik) }],
-        response_format: {
-            type: "json_schema",
-            json_schema: {
-                name: "penilaian_esai",
-                strict: true,
-                schema: {
-                    type: "object",
-                    properties: {
-                        kriteria: {
-                            type: "array",
-                            items: {
-                                type: "object",
-                                properties: {
-                                    id: { type: "string", enum: daftarId },
-                                    skor: { type: "integer", minimum: 0 },
-                                    alasan: { type: "string" },
-                                },
-                                required: ["id", "skor", "alasan"],
-                                additionalProperties: false,
-                            },
-                        },
-                        feedback: { type: "string" },
-                    },
-                    required: ["kriteria", "feedback"],
-                    additionalProperties: false,
-                },
-            },
-        },
-    });
+    const respons = await mintaPenilaianAi(
+        buatPrompt(params, rubrik),
+        daftarId
+    );
 
     const konten = respons.choices[0]?.message?.content;
     if (!konten) {

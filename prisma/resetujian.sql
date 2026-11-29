@@ -1,0 +1,13 @@
+START TRANSACTION;
+DELETE FROM `JawabanOpsi`;
+DELETE FROM `JawabanPernyataan`;
+DELETE FROM `JawabanSiswa`;
+DELETE FROM `LogPelanggaran`;
+DELETE FROM `PesertaUjian`;
+DELETE FROM `Pengumuman`;
+DELETE FROM `OpsiSoal`;
+DELETE FROM `PernyataanSoal`;
+DELETE FROM `Soal`;
+DELETE FROM `BankSoalKelas`;
+DELETE FROM `BankSoal`;
+COMMIT;

@@ -18,8 +18,10 @@ type ResponsApi = {
     success: boolean;
     message?: string;
     data?: {
+        total?: number;
         berhasil?: number;
         gagal?: number;
+        sisa?: number;
         detailGagal?: { nama: string; pesan: string }[];
     };
 };
@@ -51,42 +53,75 @@ export default function KoreksiEsaiPanel({
 }: KoreksiEsaiPanelProps) {
     const [memprosesSemua, setMemprosesSemua] = useState(false);
     const [jawabanDiproses, setJawabanDiproses] = useState<string | null>(null);
+    const [progres, setProgres] = useState<{ selesai: number; total: number } | null>(
+        null
+    );
     const [skorForm, setSkorForm] = useState<Record<string, string>>({});
     const [pesan, setPesan] = useState<{ teks: string; sukses: boolean } | null>(
         null
     );
 
     async function nilaiDenganAi(ids?: string[], paksa = false) {
+        const autoLanjut = !ids && !paksa;
+        const totalProgres = jawaban.length;
+
         if (ids && ids.length > 0) {
             setJawabanDiproses(ids[0]);
         } else {
             setMemprosesSemua(true);
         }
         setPesan(null);
+        if (autoLanjut) {
+            setProgres({ selesai: 0, total: totalProgres });
+        }
 
         try {
-            const respons = await fetch(
-                `/api/guru/history/${ujianId}/nilai-ai`,
-                {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({
-                        ...(ids ? { jawabanIds: ids } : {}),
-                        paksa,
-                    }),
+            let sisa = 0;
+            let totalBerhasil = 0;
+            let totalGagal = 0;
+            let selesai = 0;
+
+            do {
+                const respons = await fetch(
+                    `/api/guru/history/${ujianId}/nilai-ai`,
+                    {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                            ...(ids ? { jawabanIds: ids } : {}),
+                            paksa,
+                        }),
+                    }
+                );
+                const hasil = (await respons.json()) as ResponsApi;
+
+                if (!respons.ok || !hasil.success) {
+                    throw new Error(hasil.message ?? "Gagal menilai jawaban");
                 }
-            );
-            const hasil = (await respons.json()) as ResponsApi;
 
-            if (!respons.ok || !hasil.success) {
-                throw new Error(hasil.message ?? "Gagal menilai jawaban");
-            }
+                const berhasilBatch = hasil.data?.berhasil ?? 0;
+                totalBerhasil += berhasilBatch;
+                totalGagal += hasil.data?.gagal ?? 0;
+                sisa = hasil.data?.sisa ?? 0;
 
-            const berhasil = hasil.data?.berhasil ?? 0;
-            const gagal = hasil.data?.gagal ?? 0;
+                if (autoLanjut) {
+                    selesai += berhasilBatch;
+                    setProgres({
+                        selesai: Math.min(selesai, totalProgres),
+                        total: totalProgres,
+                    });
+                }
+
+                if (autoLanjut && sisa > 0 && berhasilBatch === 0) {
+                    throw new Error(
+                        "Tidak ada jawaban yang berhasil dinilai pada kumpulan ini."
+                    );
+                }
+            } while (autoLanjut && sisa > 0);
+
             setPesan({
-                teks: `${berhasil} jawaban berhasil dinilai${gagal > 0 ? `, ${gagal} gagal` : ""}.`,
-                sukses: gagal === 0,
+                teks: `${totalBerhasil} jawaban berhasil dinilai${totalGagal > 0 ? `, ${totalGagal} gagal` : ""}.`,
+                sukses: totalGagal === 0,
             });
             onUpdated();
         } catch (error) {
@@ -95,6 +130,7 @@ export default function KoreksiEsaiPanel({
                 sukses: false,
             });
         } finally {
+            setProgres(null);
             setJawabanDiproses(null);
             setMemprosesSemua(false);
         }
@@ -171,6 +207,16 @@ export default function KoreksiEsaiPanel({
                     Nilai semua dengan AI
                 </button>
             </div>
+
+            {progres && (
+                <div
+                    aria-live="polite"
+                    className="rounded-xl border border-blue-100 bg-blue-50 px-4 py-3 text-xs text-blue-700"
+                    role="status"
+                >
+                    Menilai {progres.selesai}/{progres.total} jawaban...
+                </div>
+            )}
 
             {pesan && (
                 <div

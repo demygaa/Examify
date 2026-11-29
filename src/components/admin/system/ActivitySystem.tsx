@@ -8,11 +8,15 @@ type RecentActivityProps = {
     onShowAll: () => void;
 };
 
+const BATAS_TABEL = 10;
+
 export default function RecentActivity({
     data,
     timezone,
     onShowAll,
 }: RecentActivityProps) {
+    const daftar = data.slice(0, BATAS_TABEL);
+
     return (
         <div className="bg-white border border-slate-300 rounded-xl shadow-sm w-full">
             {/* Header */}
@@ -48,7 +52,7 @@ export default function RecentActivity({
                 </thead>
 
                 <tbody>
-                    {data.length === 0 && (
+                    {daftar.length === 0 && (
                         <tr>
                             <td
                                 colSpan={4}
@@ -59,7 +63,7 @@ export default function RecentActivity({
                         </tr>
                     )}
 
-                    {data.map((activity) => (
+                    {daftar.map((activity) => (
                         <tr
                             key={activity.id}
                             className="border-b border-slate-200 last:border-b-0"

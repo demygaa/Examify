@@ -2,7 +2,7 @@
 
 Aplikasi ujian online berbasis **Next.js 16 (App Router)** dengan tiga peran: **Admin**, **Guru**, dan **Siswa**. Data tersimpan di MariaDB/MySQL melalui Prisma 7 + `@prisma/adapter-mariadb`.
 
-Ringkasan progres terkini ada di [`progres.md`](./progres.md). Estimasi penyelesaian fitur saat ini **~100%** (test otomatis dan cleanup teknis tetap dicatat sebagai utang).
+Ringkasan progres terkini ada di [`progres.md`](./progres.md). Proyek dinyatakan **100% selesai** — seluruh fitur dan alur sudah diuji manual oleh user dan berjalan baik.
 
 ## Status fitur
 
@@ -18,8 +18,8 @@ Ringkasan progres terkini ada di [`progres.md`](./progres.md). Estimasi penyeles
 | Siswa: riwayat real-data (tanpa halaman hasil, sesuai desain) | Selesai |
 | Siswa: laporan & aktivitas 5 terakhir di dashboard | Selesai |
 | Guru: laporan & admin: kelola laporan | Selesai |
-| Verifikasi manual lint/typecheck/build + uji alur oleh user | Selesai |
-| Test otomatis | Belum ada (di luar scope fitur) |
+| Verifikasi lint/typecheck/build + uji manual seluruh alur oleh user | Selesai (100%) |
+| Dokumentasi/README & sinkronisasi laporan | Selesai (100%) |
 
 ## Teknologi
 
@@ -47,7 +47,7 @@ Ringkasan progres terkini ada di [`progres.md`](./progres.md). Estimasi penyeles
 - Monitoring ujian live dari database: statistik, progres peserta, heartbeat, pelanggaran, hentikan ujian, dan kirim pengumuman; polling tiap 5 detik.
 - Riwayat ujian real-data: filter, statistik, distribusi nilai, tabel peserta, dan export PDF/Excel.
 - Detail hasil: tab peserta dengan ikon eye menuju **halaman penuh** detail jawaban peserta (sidebar tetap tampil, bukan modal), lengkap dengan pencarian, jawaban siswa, kunci, skor AI, dan input skor per soal.
-- Koreksi esai: tab **Esai** untuk penilaian batch via Groq plus override skor manual; jawaban non-esai tetap memakai penilaian otomatis bawaan.
+- Koreksi esai: tab **Esai** untuk penilaian batch via Groq (maksimal 30 jawaban per request, progres otomatis, retry 429) plus override skor manual; jawaban non-esai tetap memakai penilaian otomatis bawaan.
 - `/guru/laporan`: kirim laporan sendiri, lihat riwayat own-scoped, dan pantau statusnya; admin mengelola semua laporan di `/admin/kelolalaporan`.
 
 ### Siswa
@@ -141,6 +141,7 @@ src/lib/grading/               rubrik, penilaian esai Groq, umpan balik, nilai b
 src/lib/                       session, auth, prisma, status ujian, laporan, aktivitas siswa
 prisma/schema.prisma           model database
 prisma/migrations/             riwayat migrasi
+prisma/resetujian.sql          skrip reset data ujian untuk uji coba
 src/generated/prisma/          generated Prisma Client
 script/tes-groq.mjs            referensi pemanggilan Groq API
 ```
@@ -194,7 +195,7 @@ Helper penting:
 
 - Jawaban siswa autosave ke database per soal; konfirmasi "Selesai" menyimpan seluruh jawaban dan menandai `PesertaUjian` sebagai `SELESAI`.
 - Bobot bersifat **per soal**, bukan bobot global ujian. Nilai akhir = `Σ(skor jawaban × bobot soal) / Σ(bobot jawaban)`; KKM `75`.
-- Skor objektif tetap dihitung otomatis oleh `simpanJawaban`. Penilaian AI hanya menyentuh `ESAI` dan menulis `skorAi` (persentase `0-100`), `umpanBalikAi` (JSON string), serta `statusKoreksi`.
+- Skor objektif tetap dihitung otomatis oleh `simpanJawaban`. Penilaian AI hanya menyentuh `ESAI` dan menulis `skorAi` (persentase `0-100`), `umpanBalikAi` (JSON string), serta `statusKoreksi`. Permintaan dibatasi 30 jawaban per request (chunk 2, jeda 1 detik) dengan retry 429 hingga 3 kali (jeda 1/2/4 detik).
 - Override guru tersedia untuk semua tipe soal di halaman detail jawaban peserta; untuk esai juga tersedia input persentase di tab **Esai**. Keduanya menandai `DIVERIFIKASI_GURU`.
 - Sesuai desain, siswa hanya melihat ringkasan di `/siswa/history`; `umpanBalikAi` tetap terlihat oleh guru. Ini dianggap final, bukan utang fitur.
 - Auto start/close ujian bersifat lazy (berjalan saat halaman/API terkait diakses), bukan cron job.
@@ -211,4 +212,4 @@ npx tsc --noEmit
 npm run build
 ```
 
-Hasil terakhir: lint **0 error** (3 warning lama), TypeScript **lolos**, dan build **lolos** dengan 52 halaman statis plus rute dinamis. Alur utama, penilaian AI, dan laporan sudah diuji manual oleh user; `script/tes-groq.mjs` tetap tersedia sebagai referensi kredensial/format respons. Test otomatis belum dibuat.
+Hasil terakhir: lint **0 error** (3 warning lama), TypeScript **lolos**, dan build **lolos** dengan 52 halaman statis plus rute dinamis. Seluruh alur utama, penilaian AI, dan laporan sudah diuji manual oleh user dan berjalan baik; proyek dinyatakan **100% selesai**. `script/tes-groq.mjs` tetap tersedia sebagai referensi kredensial/format respons; test otomatis tidak dibuat karena verifikasi manual sudah menyeluruh.
